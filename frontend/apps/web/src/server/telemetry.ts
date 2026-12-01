@@ -21,6 +21,7 @@ if (process.env['OTEL_EXPORTER_OTLP_ENDPOINT']?.trim()) {
 		'service.instance.id': randomUUID(),
 		'deployment.environment.name': process.env['TELEMETRY_ENVIRONMENT'] || 'Production',
 	})
+
 	const traces = new NodeTracerProvider({
 		resource,
 		sampler: new ParentBasedSampler({
@@ -30,12 +31,14 @@ if (process.env['OTEL_EXPORTER_OTLP_ENDPOINT']?.trim()) {
 	})
 
 	traces.register()
+
 	const meters = new MeterProvider({
 		resource,
 		readers: [new PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter() })],
 	})
 
 	metrics.setGlobalMeterProvider(meters)
+
 	const logProvider = new LoggerProvider({
 		resource,
 		processors: [new BatchLogRecordProcessor(new OTLPLogExporter())],
@@ -45,6 +48,7 @@ if (process.env['OTEL_EXPORTER_OTLP_ENDPOINT']?.trim()) {
 }
 
 const tracer = trace.getTracer(service)
+
 const duration = metrics.getMeter(service).createHistogram('http.server.request.duration', {
 	unit: 's',
 	advice: { explicitBucketBoundaries: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10] },
@@ -65,30 +69,36 @@ const routes = [
 
 export const observeRequest: MiddlewareHandler<{ Bindings: HttpBindings }> = async (c, next) => {
 	const route = routes.find(entry => entry.pattern.test(c.req.path))?.route ?? 'unmatched'
+
 	const method = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'TRACE', 'CONNECT'].includes(
 		c.req.method,
 	)
 		? c.req.method
 		: '_OTHER'
+
 	const attrs = { 'http.route': route, 'http.request.method': method }
 	const start = performance.now()
 	const span = tracer.startSpan(method + ' ' + route, { kind: SpanKind.SERVER, attributes: attrs })
 	const active = trace.setSpan(context.active(), span)
 	const outgoing = c.env?.outgoing
 	let finished = false
+
 	const finish = (status: number): void => {
 		if (finished) return
 
 		finished = true
+
 		const ms = performance.now() - start
 		const fields = { ...attrs, 'http.response.status_code': status }
 
 		duration.record(ms / 1000, fields, active)
 		span.setAttributes(fields)
+
 		if (status >= 500) span.setStatus({ code: SpanStatusCode.ERROR })
 
 		if (status >= 500 || ms >= slowRequestMs) {
 			const spanContext = span.spanContext()
+
 			const attributes = {
 				...fields,
 				duration_ms: ms,
@@ -111,6 +121,7 @@ export const observeRequest: MiddlewareHandler<{ Bindings: HttpBindings }> = asy
 	outgoing?.once('close', () => {
 		if (!finished) span.end()
 	})
+
 	try {
 		await context.with(active, next)
 	} finally {

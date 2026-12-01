@@ -29,6 +29,7 @@ export async function fetchApi(url: string, init?: RequestInit): Promise<Respons
 		const response = await fetch(url, { ...init, headers })
 
 		call.span.setAttribute('http.response.status_code', response.status)
+
 		if (!response.ok) call.span.setStatus({ code: SpanStatusCode.ERROR })
 
 		return response

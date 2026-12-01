@@ -15,10 +15,12 @@ internal static class Observability
 	public static void AddObservability(this WebApplicationBuilder builder)
 	{
 		var config = builder.Configuration;
+
 		if (string.IsNullOrWhiteSpace(config["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 			return;
 
 		var ratio = config.GetValue("OTEL_TRACES_SAMPLER_ARG", 0.1);
+
 		builder.Logging.AddFilter<OpenTelemetryLoggerProvider>((category, _) => category == "Pinveria.Diagnostics");
 		builder.Services.AddOpenTelemetry()
 			.ConfigureResource(resource => resource.AddService("pinveria-api")
@@ -43,6 +45,7 @@ internal static class Observability
 	{
 		var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Pinveria.Diagnostics");
 		var threshold = app.Configuration.GetValue("TELEMETRY_SLOW_REQUEST_MS", 1000);
+
 		app.Use(async (context, next) =>
 		{
 			if (Excluded(context.Request.Path))
@@ -54,6 +57,7 @@ internal static class Observability
 			{
 				var start = Stopwatch.GetTimestamp();
 				var activity = Activity.Current;
+
 				context.Response.OnStarting(() =>
 				{
 					if (RequestEndpoint(context) is null)
@@ -69,15 +73,19 @@ internal static class Observability
 				{
 					var elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 					var status = context.Response.StatusCode;
+
 					if (status >= 500 || elapsed >= threshold)
 					{
 						var route = RequestEndpoint(context)?.RoutePattern.RawText ?? "unmatched";
+
 						logger.Log(status >= 500 ? LogLevel.Error : LogLevel.Warning, "HTTP {Method} {Route} returned {Status} in {DurationMs} ms (trace {trace_id})",
 							context.Request.Method, route, status, elapsed, activity?.TraceId.ToString());
 					}
+
 					return Task.CompletedTask;
 				});
 			}
+
 			await next(context);
 		});
 	}

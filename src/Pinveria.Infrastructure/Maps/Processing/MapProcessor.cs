@@ -80,9 +80,11 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 		// A claimed attempt has an independent lifetime, including after process recovery.
 		Activity.Current = null;
 		using var activity = Telemetry.StartActivity("map.process", ActivityKind.Internal, default(ActivityContext));
+
 		activity?.SetTag("map.id", claim.MapId.ToString());
 		activity?.SetTag("style.id", claim.StyleId.ToString());
 		activity?.SetTag("attempt.id", claim.AttemptId.ToString());
+
 		var progress = progressStore.Start(claim.StyleId, claim.AttemptId);
 		using var attemptCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		Task? generation = null;
@@ -99,9 +101,11 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 
 			var geometry = geometryResult.Value;
 			var work = storage.WorkPath(claim.MapId, claim.StyleId, claim.AttemptId);
+
 			async Task GenerateAsync()
 			{
 				using var stage = Telemetry.StartActivity("map.generate");
+
 				await images.GenerateAsync(mediaStorage.AssetPath(claim.SourceAssetId), work, geometry, progress, attemptCancellation.Token);
 			}
 
@@ -126,11 +130,15 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 
 			await generation;
 			attemptCancellation.Token.ThrowIfCancellationRequested();
+
 			using (Telemetry.StartActivity("map.validate"))
 				ValidateOutput(work, geometry, cancellationToken);
+
 			using var publish = Telemetry.StartActivity("map.publish");
+
 			storage.Publish(claim.MapId, claim.StyleId, claim.AttemptId);
 			var published = await PublishAsync(claim, cancellationToken);
+
 			activity?.SetTag("map.outcome", published ? "published" : "stale");
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -332,6 +340,7 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 		var dto = style!.ToDto(progressStore);
 
 		await notifications.StyleUpdatedAsync(claim.MapId, dto);
+
 		return true;
 	}
 
