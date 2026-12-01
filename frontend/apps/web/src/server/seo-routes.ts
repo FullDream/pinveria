@@ -1,3 +1,4 @@
+import { fetchApi } from './api-tracing'
 import type { Context } from 'hono'
 import { resolveBackendApiUrl, resolvePublicSiteOrigin } from './server-env'
 
@@ -57,7 +58,7 @@ export async function handleSitemapXml(context: Context): Promise<Response> {
 	const apiUrl = resolveBackendApiUrl()
 
 	try {
-		const response = await fetch(`${apiUrl}/public/index`, {
+		const response = await fetchApi(`${apiUrl}/public/index`, {
 			headers: { Accept: 'application/json' },
 			signal: AbortSignal.timeout(8_000),
 		})

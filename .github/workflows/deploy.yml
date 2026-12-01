@@ -140,6 +140,10 @@ jobs:
           DOMAIN: ${{ vars.DOMAIN }}
           POSTGRES_DB: ${{ vars.POSTGRES_DB || 'pinveria' }}
           POSTGRES_USER: ${{ vars.POSTGRES_USER || 'pinveria' }}
+          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
+          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
+          OTEL_TRACES_SAMPLER_ARG: ${{ vars.OTEL_TRACES_SAMPLER_ARG }}
+          TELEMETRY_SLOW_REQUEST_MS: ${{ vars.TELEMETRY_SLOW_REQUEST_MS }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           BOOTSTRAP_ADMIN: ${{ inputs.bootstrap_admin == true && 'true' || 'false' }}
           ADMIN_BOOTSTRAP_LOGIN: ${{ secrets.ADMIN_BOOTSTRAP_LOGIN }}
@@ -159,6 +163,10 @@ jobs:
             printf 'DOMAIN=%s\n' "${DOMAIN}"
             printf 'IMAGE_PREFIX=%s\n' "${IMAGE_PREFIX}"
             printf 'IMAGE_TAG=%s\n' "${IMAGE_TAG}"
+            printf 'OTEL_EXPORTER_OTLP_ENDPOINT=%s\n' "$OTEL_EXPORTER_OTLP_ENDPOINT"
+            printf 'OTEL_EXPORTER_OTLP_HEADERS=%s\n' "$OTEL_EXPORTER_OTLP_HEADERS"
+            printf 'OTEL_TRACES_SAMPLER_ARG=%s\n' "$OTEL_TRACES_SAMPLER_ARG"
+            printf 'TELEMETRY_SLOW_REQUEST_MS=%s\n' "$TELEMETRY_SLOW_REQUEST_MS"
             printf 'POSTGRES_DB=%s\n' "${POSTGRES_DB}"
             printf 'POSTGRES_USER=%s\n' "${POSTGRES_USER}"
             printf 'POSTGRES_PASSWORD=%s\n' "${POSTGRES_PASSWORD}"

@@ -1,6 +1,7 @@
+import { observeRequest } from './server/telemetry'
 import { AngularAppEngine, createRequestHandler } from '@angular/ssr'
 import { isMainModule } from '@angular/ssr/node'
-import { serve } from '@hono/node-server'
+import { serve, type HttpBindings } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
 import { existsSync } from 'node:fs'
@@ -24,14 +25,14 @@ const angularApp = new AngularAppEngine({
 	trustProxyHeaders: true,
 })
 
-const app = new Hono()
+const app = new Hono<{ Bindings: HttpBindings }>()
 
 app.get('/healthz', c => c.json({ status: 'ok' }))
-app.get('/robots.txt', c => handleRobotsTxt(c))
-app.get('/sitemap.xml', c => handleSitemapXml(c))
-app.get('/og/home/:hashPng', c => handleHomeOgImage(c, browserDistFolder))
-app.get('/og/games/:slug/:hashPng', c => handleGameOgImage(c))
-app.get('/og/games/:slug/maps/:mapSlug/:hashPng', c => handleMapOgImage(c))
+app.get('/robots.txt', observeRequest, c => handleRobotsTxt(c))
+app.get('/sitemap.xml', observeRequest, c => handleSitemapXml(c))
+app.get('/og/home/:hashPng', observeRequest, c => handleHomeOgImage(c, browserDistFolder))
+app.get('/og/games/:slug/:hashPng', observeRequest, c => handleGameOgImage(c))
+app.get('/og/games/:slug/maps/:mapSlug/:hashPng', observeRequest, c => handleMapOgImage(c))
 
 if (existsSync(browserDistFolder)) {
 	const staticHandler = serveStatic({
@@ -54,7 +55,7 @@ if (existsSync(browserDistFolder)) {
 	})
 }
 
-app.all('*', async c => {
+app.all('*', observeRequest, async c => {
 	const response = await angularApp.handle(c.req.raw)
 
 	return response ?? c.notFound()

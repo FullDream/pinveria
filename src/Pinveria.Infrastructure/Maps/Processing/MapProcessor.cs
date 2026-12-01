@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Pinveria.Application.Maps;
 using Pinveria.Application.Maps.Processing;
 using Pinveria.Application.Maps.Images;
@@ -13,9 +14,11 @@ using Microsoft.Extensions.Logging;
 namespace Pinveria.Infrastructure.Maps.Processing;
 
 public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storage, IMapImageProcessor images,
-	ILogger<MapProcessor> logger, IMediaStorage mediaStorage, MapProgressStore progressStore,
+	ILogger<MapProcessor> logger, ILoggerFactory loggerFactory, IMediaStorage mediaStorage, MapProgressStore progressStore,
 	MapWorkQueue queue, IMapNotifications notifications)
 {
+	public static readonly ActivitySource Telemetry = new("Pinveria.MapProcessing");
+	private readonly ILogger diagnostics = loggerFactory.CreateLogger("Pinveria.Diagnostics");
 	private readonly SemaphoreSlim writer = new(1, 1);
 
 	public Task WaitAsync(CancellationToken cancellationToken) => queue.WaitAsync(cancellationToken);
@@ -74,6 +77,12 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 		if (claim is null)
 			return false;
 
+		// A claimed attempt has an independent lifetime, including after process recovery.
+		Activity.Current = null;
+		using var activity = Telemetry.StartActivity("map.process", ActivityKind.Internal, default(ActivityContext));
+		activity?.SetTag("map.id", claim.MapId.ToString());
+		activity?.SetTag("style.id", claim.StyleId.ToString());
+		activity?.SetTag("attempt.id", claim.AttemptId.ToString());
 		var progress = progressStore.Start(claim.StyleId, claim.AttemptId);
 		using var attemptCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		Task? generation = null;
@@ -90,8 +99,13 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 
 			var geometry = geometryResult.Value;
 			var work = storage.WorkPath(claim.MapId, claim.StyleId, claim.AttemptId);
-			generation = images.GenerateAsync(mediaStorage.AssetPath(claim.SourceAssetId),
-				work, geometry, progress, attemptCancellation.Token);
+			async Task GenerateAsync()
+			{
+				using var stage = Telemetry.StartActivity("map.generate");
+				await images.GenerateAsync(mediaStorage.AssetPath(claim.SourceAssetId), work, geometry, progress, attemptCancellation.Token);
+			}
+
+			generation = GenerateAsync();
 
 			while (!generation.IsCompleted)
 			{
@@ -112,12 +126,16 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 
 			await generation;
 			attemptCancellation.Token.ThrowIfCancellationRequested();
-			ValidateOutput(work, geometry, cancellationToken);
+			using (Telemetry.StartActivity("map.validate"))
+				ValidateOutput(work, geometry, cancellationToken);
+			using var publish = Telemetry.StartActivity("map.publish");
 			storage.Publish(claim.MapId, claim.StyleId, claim.AttemptId);
-			await PublishAsync(claim, cancellationToken);
+			var published = await PublishAsync(claim, cancellationToken);
+			activity?.SetTag("map.outcome", published ? "published" : "stale");
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
+			activity?.SetTag("map.outcome", "cancelled");
 			await StopGenerationAsync(generation, attemptCancellation);
 
 			throw;
@@ -125,6 +143,9 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 		catch (Exception exception)
 		{
 			await StopGenerationAsync(generation, attemptCancellation);
+			activity?.SetStatus(ActivityStatusCode.Error);
+			activity?.SetTag("map.outcome", "failed");
+			diagnostics.LogError("Failed map style {StyleId} attempt {AttemptId} (trace {trace_id})", claim.StyleId, claim.AttemptId, activity?.TraceId.ToString());
 			logger.LogError(exception, "Map style {StyleId} processing failed", claim.StyleId);
 			await FailAsync(claim, cancellationToken);
 		}
@@ -269,7 +290,7 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 		return null;
 	}
 
-	private async Task PublishAsync(Claim claim, CancellationToken cancellationToken)
+	private async Task<bool> PublishAsync(Claim claim, CancellationToken cancellationToken)
 	{
 		await using var scope = scopes.CreateAsyncScope();
 		var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -305,12 +326,13 @@ public sealed class MapProcessor(IServiceScopeFactory scopes, IMapStorage storag
 		{
 			queue.ScheduleCleanup(cleanup.Id, claim.MapId, claim.StyleId, cleanup.RetryAt);
 
-			return;
+			return false;
 		}
 
 		var dto = style!.ToDto(progressStore);
 
 		await notifications.StyleUpdatedAsync(claim.MapId, dto);
+		return true;
 	}
 
 	private async Task FailAsync(Claim claim, CancellationToken cancellationToken)
