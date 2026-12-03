@@ -1,4 +1,5 @@
-﻿using System.Net;
+using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Json;
 using Pinveria.Application.Maps;
 using Pinveria.Application.Maps.Images;
@@ -194,6 +195,42 @@ public class MapProcessingTests
 		var ready = await MapTestData.ReadAsync(read);
 
 		Assert.Equal(MapProcessingStatus.Ready, ready.Styles.Single().Status);
+	}
+
+	[Fact]
+	public async Task CancelledProcessingEndsTheClaimTraceAndPreservesTheCallerContext()
+	{
+		var images = new ControlledImages { Pause = true };
+		await using var factory = new GameApiFactory(configureServices: services =>
+			services.AddSingleton<IMapImageProcessor>(images));
+		await factory.MigrateAsync();
+		var game = await UpdateGameHandlerTests.SeedAsync(factory, "trace-cancellation");
+		using var client = await factory.CreateHttpsClientAsync();
+		using var upload = MapTestData.Style();
+		using var created = await MapTestData.UploadFirstStyleAsync(client, game.Id, upload);
+		var style = (await MapTestData.ReadAsync(created)).Styles.Single();
+		Activity? completed = null;
+		using var listener = new ActivityListener
+		{
+			ShouldListenTo = source => source == MapProcessor.Telemetry,
+			Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+			ActivityStopped = activity =>
+			{
+				if (activity.OperationName == "map.process" && Equals(activity.GetTagItem("style.id"), style.Id.ToString()))
+					completed = activity;
+			}
+		};
+		ActivitySource.AddActivityListener(listener);
+		using var caller = new Activity("caller").Start();
+		using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+		var running = factory.Services.GetRequiredService<MapProcessor>().RunNextAsync(cancel.Token);
+		await images.Started.Task.WaitAsync(cancel.Token);
+		await cancel.CancelAsync();
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+		Assert.NotNull(completed);
+		Assert.Equal("cancelled", completed.GetTagItem("map.outcome"));
+		Assert.Equal(default, completed.ParentSpanId);
+		Assert.Same(caller, Activity.Current);
 	}
 
 	internal sealed class ControlledImages : IMapImageProcessor

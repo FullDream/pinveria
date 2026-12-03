@@ -1,3 +1,4 @@
+import { fetchApi } from './api-tracing'
 import {
 	buildGameOgImagePath,
 	buildHomeOgImagePath,
@@ -324,7 +325,7 @@ export async function handleGameOgImage(context: Context): Promise<Response> {
 	const apiUrl = resolveBackendApiUrl()
 
 	try {
-		const response = await fetch(`${apiUrl}/public/games/${encodeURIComponent(slug)}`, {
+		const response = await fetchApi(`${apiUrl}/public/games/${encodeURIComponent(slug)}`, {
 			headers: { Accept: 'application/json' },
 			signal: AbortSignal.timeout(6_000),
 		})
@@ -421,11 +422,11 @@ export async function handleMapOgImage(context: Context): Promise<Response> {
 
 	try {
 		const [gameRes, mapRes] = await Promise.all([
-			fetch(`${apiUrl}/public/games/${encodeURIComponent(slug)}`, {
+			fetchApi(`${apiUrl}/public/games/${encodeURIComponent(slug)}`, {
 				headers: { Accept: 'application/json' },
 				signal: AbortSignal.timeout(6_000),
 			}),
-			fetch(`${apiUrl}/public/games/${encodeURIComponent(slug)}/maps/${encodeURIComponent(mapSlug)}`, {
+			fetchApi(`${apiUrl}/public/games/${encodeURIComponent(slug)}/maps/${encodeURIComponent(mapSlug)}`, {
 				headers: { Accept: 'application/json' },
 				signal: AbortSignal.timeout(6_000),
 			}),

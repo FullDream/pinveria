@@ -1,0 +1,206 @@
+{
+  "title": "Pinveria HTTP traffic",
+  "uid": "pinveria-http",
+  "schemaVersion": 39,
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "__inputs": [
+    {
+      "name": "DS_METRICS",
+      "label": "Metrics",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "environment",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_METRICS}"
+        },
+        "query": "label_values(target_info{job=~\"pinveria-(api|web)\"}, deployment_environment_name)",
+        "refresh": 1
+      },
+      {
+        "type": "custom",
+        "name": "service",
+        "query": "pinveria-api,pinveria-web",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "pinveria-(api|web)"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Requests per second",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_METRICS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (job,http_route) (rate(http_server_request_duration_seconds_count{job=~\"$service\"}[$__rate_interval]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"}))",
+          "legendFormat": "{{job}} {{http_route}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 2,
+      "title": "Server errors per second",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_METRICS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (job,http_route) (rate(http_server_request_duration_seconds_count{job=~\"$service\",http_response_status_code=~\"5..\"}[$__rate_interval]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"})) or on(job,http_route) 0 * sum by (job,http_route) (rate(http_server_request_duration_seconds_count{job=~\"$service\"}[$__rate_interval]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"})))",
+          "legendFormat": "{{job}} {{http_route}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 3,
+      "title": "Server error proportion",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_METRICS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (job,http_route) (rate(http_server_request_duration_seconds_count{job=~\"$service\",http_response_status_code=~\"5..\"}[$__rate_interval]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"})) or on(job,http_route) 0 * sum by (job,http_route) (rate(http_server_request_duration_seconds_count{job=~\"$service\"}[$__rate_interval]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"}))) / sum by (job,http_route) (rate(http_server_request_duration_seconds_count{job=~\"$service\"}[$__rate_interval]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"}))",
+          "legendFormat": "{{job}} {{http_route}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 4,
+      "title": "Request duration p50",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_METRICS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (job,http_route,le) (rate(http_server_request_duration_seconds_bucket{job=~\"$service\"}[$__rate_interval]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"})))",
+          "legendFormat": "{{job}} {{http_route}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 5,
+      "title": "Request duration p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_METRICS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (job,http_route,le) (rate(http_server_request_duration_seconds_bucket{job=~\"$service\"}[$__rate_interval]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"})))",
+          "legendFormat": "{{job}} {{http_route}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 6,
+      "title": "Server errors in selected interval",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_METRICS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (job,http_route) (increase(http_server_request_duration_seconds_count{job=~\"$service\",http_response_status_code=~\"5..\"}[$__range]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"})) or on(job,http_route) 0 * sum by (job,http_route) (increase(http_server_request_duration_seconds_count{job=~\"$service\"}[$__range]) * on(job,instance) group_left() max by(job,instance) (target_info{deployment_environment_name=\"$environment\"})))",
+          "legendFormat": "{{job}} {{http_route}}",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
+    }
+  ]
+}

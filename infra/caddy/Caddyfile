@@ -5,6 +5,10 @@ www.{$DOMAIN} {
 {$DOMAIN} {
 	encode zstd gzip
 
+	request_header -traceparent
+	request_header -tracestate
+	request_header -baggage
+
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"

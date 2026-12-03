@@ -61,3 +61,5 @@ Create a GitHub Environment named **`production`** (`Settings → Environments �
 3. **Bootstrap the VDS**: run the [**Bootstrap VDS**](../.github/workflows/bootstrap-vds.yml) workflow (`Actions → Bootstrap VDS → Run workflow`), which executes [`bootstrap.yml`](../infra/ansible/playbooks/bootstrap.yml) to create the `deploy` user, disable root and password SSH login, configure `ufw` (`22`, `80`, `443`), `fail2ban`, `2 GB` swap, and Docker Engine with log rotation.
 4. **First deployment (with administrator provisioning)**: run the [**Deploy**](../.github/workflows/deploy.yml) workflow (`Actions → Deploy → Run workflow`) with **`bootstrap_admin: true`**. Once verified, delete `ADMIN_BOOTSTRAP_LOGIN` and `ADMIN_BOOTSTRAP_PASSWORD` from GitHub Secrets.
 5. **Subsequent deployments**: push a version tag (`v*`, such as `git tag v1.0.0 && git push origin v1.0.0`) or trigger **Deploy** manually with `bootstrap_admin: false`.
+
+See [Application telemetry](observability.md) for optional Grafana Cloud export, dashboard import, and local diagnostics.

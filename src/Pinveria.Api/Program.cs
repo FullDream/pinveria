@@ -19,6 +19,8 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddObservability();
+
 builder.Services
 	.AddApplication()
 	.AddInfrastructure(builder.Configuration)
@@ -33,6 +35,7 @@ var hosting = app.Services.GetRequiredService<IOptions<HostingOptions>>().Value;
 
 app.Services.GetRequiredService<VideoInspector>().CheckCapabilities();
 
+app.UseRequestDiagnostics();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

@@ -57,6 +57,10 @@ services:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+      OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-0.1}"
+      TELEMETRY_SLOW_REQUEST_MS: "${TELEMETRY_SLOW_REQUEST_MS:-1000}"
       ASPNETCORE_URLS: http://+:8080
       AllowedHosts: "${DOMAIN:?DOMAIN is required};api;localhost;127.0.0.1"
       ConnectionStrings__Pinveria: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-pinveria};Username=${POSTGRES_USER:-pinveria};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
@@ -100,6 +104,10 @@ services:
       api:
         condition: service_healthy
     environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+      OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-0.1}"
+      TELEMETRY_SLOW_REQUEST_MS: "${TELEMETRY_SLOW_REQUEST_MS:-1000}"
       NODE_ENV: production
       PORT: "4000"
       PINVERIA_API_URL: http://api:8080

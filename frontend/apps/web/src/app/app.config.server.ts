@@ -1,3 +1,6 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http'
+import { finalize } from 'rxjs'
+import { startApiCall } from '../server/api-tracing'
 import { mergeApplicationConfig, ApplicationConfig } from '@angular/core'
 import { provideServerRendering, withRoutes } from '@angular/ssr'
 import { GAMES_SERVER_URL, provideGamesBaseUrl } from '@pinveria/games/data-access'
@@ -12,6 +15,17 @@ const apiBaseUrl = process.env['PINVERIA_API_URL'] ?? GAMES_SERVER_URL
 const serverConfig: ApplicationConfig = {
 	providers: [
 		provideServerRendering(withRoutes(SERVER_ROUTES)),
+		provideHttpClient(
+			withInterceptors([
+				(request, next) => {
+					const call = startApiCall(request.url, request.method)
+
+					if (!call) return next(request)
+
+					return next(request.clone({ setHeaders: call.headers })).pipe(finalize(() => call.span.end()))
+				},
+			]),
+		),
 		provideGamesBaseUrl(apiBaseUrl),
 		provideMapsBaseUrl(apiBaseUrl),
 		providePageSeo({
