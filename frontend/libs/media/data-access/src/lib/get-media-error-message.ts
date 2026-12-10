@@ -31,7 +31,7 @@ export function getMediaErrorMessage(error: unknown): string {
 		case HttpStatusCode.Conflict:
 			return 'This file is in use, the folder is not empty, or a folder with this name already exists.'
 		case HttpStatusCode.PayloadTooLarge:
-			return 'The file exceeds the upload size limit (300 MiB by default).'
+			return 'The file exceeds the upload size limit (512 MiB by default).'
 		case HttpStatusCode.UnprocessableEntity:
 			return 'Please check the supplied values and supported file format.'
 		default:

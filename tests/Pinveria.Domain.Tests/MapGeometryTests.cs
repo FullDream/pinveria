@@ -11,6 +11,7 @@ public class MapGeometryTests
 	[InlineData(513, 21, 1)]
 	[InlineData(10000, 8000, 5)]
 	[InlineData(16384, 16384, 5)]
+	[InlineData(34304, 44288, 7)]
 	public void GeometryKeepsOriginalResolutionAndCenteredCoordinates(int width, int height, int maxZoom)
 	{
 		var geometry = MapGeometry.Create(width, height).Value!;
@@ -30,8 +31,8 @@ public class MapGeometryTests
 	[Theory]
 	[InlineData(0, 1)]
 	[InlineData(1, -1)]
-	[InlineData(16385, 512)]
-	[InlineData(512, 16385)]
+	[InlineData(49153, 512)]
+	[InlineData(512, 49153)]
 	public void InvalidDimensionsAreRejected(int width, int height) =>
 		Assert.True(MapGeometry.Create(width, height).IsFailure);
 

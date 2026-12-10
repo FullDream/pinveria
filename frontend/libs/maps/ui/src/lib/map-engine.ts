@@ -19,6 +19,9 @@ import {
 	type VisibleMapRegion,
 } from './map-viewport-types'
 
+const BASE_VIEW_MAX_ZOOM = 8
+const BASE_TILE_MAX_ZOOM = 5
+
 export class MapEngine {
 	readonly #markers: MapMarkers
 	readonly #layer = new TileLayer<XYZ>()
@@ -43,7 +46,7 @@ export class MapEngine {
 			projection,
 			center: [0, 0],
 			maxResolution: LOGICAL_SPAN / 256,
-			minResolution: LOGICAL_SPAN / (16384 * 4),
+			maxZoom: BASE_VIEW_MAX_ZOOM,
 			zoom: 0,
 			enableRotation: false,
 			constrainResolution: false,
@@ -82,6 +85,11 @@ export class MapEngine {
 		this.#url = url
 
 		const geometry = style?.tileGeometry
+		const view = this.#map.getView()
+		const maxZoom = BASE_VIEW_MAX_ZOOM + Math.max(0, (geometry?.maxZoom ?? 0) - BASE_TILE_MAX_ZOOM)
+
+		if (view.getMaxZoom() !== maxZoom) view.setMaxZoom(maxZoom)
+
 		const previousSource = this.#layer.getSource()
 		const targetProjection = this.#map.getView().getProjection()
 

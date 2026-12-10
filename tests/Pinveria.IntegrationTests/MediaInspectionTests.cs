@@ -43,7 +43,7 @@ public sealed class MediaInspectionTests
 
 		Assert.True(validator.Validate(null, new MediaLimits()).Succeeded);
 		Assert.True(validator.Validate(null, new MediaLimits { MaximumBytes = 0 }).Failed);
-		Assert.True(validator.Validate(null, new MediaLimits { MaximumImageSide = 16385 }).Failed);
+		Assert.True(validator.Validate(null, new MediaLimits { MaximumImageSide = 49153 }).Failed);
 		Assert.True(validator.Validate(null, new MediaLimits { MaximumPlaceholderBytes = int.MaxValue }).Failed);
 		Assert.True(validator.Validate(null, new MediaLimits { MaximumXmlDepth = 257 }).Failed);
 		Assert.True(validator.Validate(null, new MediaLimits { MaximumXmlCharacters = 0 }).Failed);

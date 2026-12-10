@@ -2,8 +2,8 @@ namespace Pinveria.Application.Media.Storage;
 
 public sealed class MediaLimits
 {
-	public long MaximumBytes { get; set; } = 300L * 1024 * 1024;
-	public int MaximumImageSide { get; set; } = 16384;
+	public long MaximumBytes { get; set; } = 512L * 1024 * 1024;
+	public int MaximumImageSide { get; set; } = 49152;
 	public int PlaceholderSide { get; set; } = 32;
 	public int MaximumPlaceholderBytes { get; set; } = 8192;
 	public int MaximumXmlDepth { get; set; } = 64;

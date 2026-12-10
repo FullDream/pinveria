@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using Pinveria.Application.Media.Storage;
@@ -140,7 +140,7 @@ public class MapMultipartTests
 		{
 			"unsupported" => Encoding.UTF8.GetBytes("<svg>this is not a supported raster image</svg>"),
 			"short" => new byte[3],
-			_ => MapTestData.ImageBytes(16385, 1)
+			_ => MapTestData.ImageBytes(49153, 1)
 		};
 
 		using var content = MapTestData.Style(image);

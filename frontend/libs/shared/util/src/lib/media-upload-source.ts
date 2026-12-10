@@ -2,7 +2,7 @@ import { InjectionToken } from '@angular/core'
 import type { Observable } from 'rxjs'
 import type { LibraryMediaAsset } from './media-picker-source'
 
-export const MEDIA_MAX_FILE_BYTES = 300 * 1024 * 1024
+export const MEDIA_MAX_FILE_BYTES = 512 * 1024 * 1024
 
 export const DEFAULT_IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/svg+xml'
 

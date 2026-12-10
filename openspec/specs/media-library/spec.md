@@ -159,7 +159,7 @@ Every returned folder SHALL expose itemsCount equal to its immediate asset and s
 
 ### Requirement: Upload one file with one shared size limit
 
-POST /media/assets SHALL accept multipart/form-data containing exactly one file, optional folderId/name, and image-only alt or video-only previewAssetId metadata. Success SHALL return 200 with the complete committed asset. One configurable maximum SHALL default to 314572800 bytes for every file type. Actual streamed bytes SHALL enforce 413, without trusting Content-Length or silently truncating content.
+POST /media/assets SHALL accept multipart/form-data containing exactly one file, optional folderId/name, and image-only alt or video-only previewAssetId metadata. Success SHALL return 200 with the complete committed asset. One configurable maximum SHALL default to 536870912 bytes for every file type. Actual streamed bytes SHALL enforce 413, without trusting Content-Length or silently truncating content.
 
 #### Scenario: Admit at the configured boundary
 
@@ -211,7 +211,7 @@ SVG admission SHALL accept only an explicitly supported static element/attribute
 
 ### Requirement: Bound media inspection independently of upload size
 
-Inspection SHALL bound XML document size, depth, element/attribute counts, raster dimensions (initially at most 16384 per side), and video cumulative reads/concurrency. Cooperative video deadlines SHALL be observed between native parsing blocks. Exceeding a configured bound SHALL reject admission with 422 without changing accepted bytes.
+Inspection SHALL bound XML document size, depth, element/attribute counts, raster dimensions (initially at most 49152 per side), and video cumulative reads/concurrency. Cooperative video deadlines SHALL be observed between native parsing blocks. Exceeding a configured bound SHALL reject admission with 422 without changing accepted bytes.
 
 #### Scenario: Refuse expensive content safely
 
@@ -363,7 +363,7 @@ Media operations SHALL use ProblemDetails for expected failures and safe 500 res
 #### Scenario: Discover the library without implementation leakage
 
 - **WHEN** a client reads OpenAPI and resource examples
-- **THEN** discriminator mappings, nullable metadata, direct counts, pagination defaults/bounds, supported types, the 300 MiB limit, and status codes are discoverable
+- **THEN** discriminator mappings, nullable metadata, direct counts, pagination defaults/bounds, supported types, the 512 MiB limit, and status codes are discoverable
 - **AND** no filesystem paths, upload internals, arbitrary-URL attachment schema, or YouTube variant is exposed
 
 ### Requirement: Initialize without legacy media conversion

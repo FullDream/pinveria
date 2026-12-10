@@ -52,7 +52,7 @@ Display SVG only in image contexts, never insert its source through `innerHTML`.
 ## Inspection profile
 
 Raster formats are static JPEG, PNG, WebP, and AVIF. Native dependencies are pinned in Infrastructure.
-The image side limit is 16384 pixels. Raster images larger than 32 pixels on either side receive a
+The image side limit is 49152 pixels. Raster images larger than 32 pixels on either side receive a
 persisted low-quality WebP data URI, bounded to 8192 URI characters by default. Both sides at or below
 32 pixels skip generation. SVG always has a null placeholder and does not require an SVG renderer.
 Clients displaying placeholders need `data:` in their image CSP. Original bytes remain unchanged.
@@ -61,7 +61,7 @@ SVG uses an XmlReader allowlist for static shapes, paths, groups, gradients, cli
 paint references. Scripts, event handlers, foreignObject, style/CSS, animation, external references,
 data URIs, processing instructions, custom namespaces, DTDs and entities are rejected, not sanitized.
 The default budgets are depth 64, 100000 elements, 64 attributes per element, and 4194304 XML characters
-(`Media:Limits:MaximumXmlCharacters`). These parsing budgets are separate from the 300 MiB upload limit;
+(`Media:Limits:MaximumXmlCharacters`). These parsing budgets are separate from the 512 MiB upload limit;
 the smaller bound always applies.
 
 ## Video inspection deployment
@@ -83,7 +83,7 @@ Metadata is inspected once during upload without transcoding or automatic video 
 
 `POST /media/assets` accepts one multipart `file` and optional text fields `name`, `folderId`, `alt` (images only), and `previewAssetId` (videos only). Fields may precede or follow the file. Missing name uses the basename, never a client filesystem path. Folder omission selects root; duplicate file names are allowed. Unknown/duplicate fields and multiple/missing files return 400. A missing destination/preview returns 404; unsupported content or incompatible metadata returns 422. Unsupported request media returns 415.
 
-The default file limit is exactly 314572800 bytes (300 MiB), counted while streaming without trusting Content-Length. Allow another 65536 bytes for multipart overhead at the reverse proxy. Text fields are individually bounded to 8192 bytes. Configure `Media:StorageRoot` (default `storage/media`) and `Media:Limits` for deployment; keep originals/staging on one durable volume for atomic promotion. Both media storage and map work/tiles are Git-ignored. Do not expose the media root through static-file middleware.
+The default file limit is exactly 536870912 bytes (512 MiB), counted while streaming without trusting Content-Length. Allow another 65536 bytes for multipart overhead at the reverse proxy. Text fields are individually bounded to 8192 bytes. Configure `Media:StorageRoot` (default `storage/media`) and `Media:Limits` for deployment; keep originals/staging on one durable volume for atomic promotion. Both media storage and map work/tiles are Git-ignored. Do not expose the media root through static-file middleware.
 
 HTTP 200 means the immutable original and its metadata have committed. Each request uses a generated staging file and deletes that temporary file in try/finally after inspection/native readers finish, including rejection and cancellation. A lost response after commit does not delete an accepted asset: browse before uploading again. Committed unreferenced assets are retained indefinitely. Resources attach existing IDs; detaching or deleting a resource does not delete its assets.
 

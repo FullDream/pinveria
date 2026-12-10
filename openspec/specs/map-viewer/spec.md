@@ -8,7 +8,7 @@ Provide a reusable game-map viewport that renders aligned imagery in the map's o
 
 ### Requirement: Render fixed logical space with uniform style scaling
 
-The viewer SHALL use the fixed logical extent `[-100, -100, 100, 100]` (span `200`, centered at `(0, 0)`, X right, Y up) for camera and content coordinates, and each ready style's `tileGeometry` for imagery. Each style SHALL project with uniform scale `200 / max(sourceWidth, sourceHeight)` centered at `(0, 0)` onto its aspect-preserving footprint without stretching, cropping, wrapping, or rounding. Camera zoom bounds SHALL derive from the fixed span, and background SHALL show through transparency and outside rectangular styles.
+The viewer SHALL use the fixed logical extent `[-100, -100, 100, 100]` (span `200`, centered at `(0, 0)`, X right, Y up) for camera and content coordinates, and each ready style's `tileGeometry` for imagery. Each style SHALL project with uniform scale `200 / max(sourceWidth, sourceHeight)` centered at `(0, 0)` onto its aspect-preserving footprint without stretching, cropping, wrapping, or rounding. Background SHALL show through transparency and outside rectangular styles.
 
 #### Scenario: Render a rectangular style with odd dimensions
 
@@ -24,14 +24,23 @@ The viewer SHALL use the fixed logical extent `[-100, -100, 100, 100]` (span `20
 
 ### Requirement: Select aligned styles without moving the viewport
 
-The viewer SHALL initially select the supplied displayable default style. Only ready styles with a tile URL SHALL be selectable. Switching styles SHALL retain the viewport center and resolution. Changing the server default or display order SHALL NOT replace a surviving local selection. Source resolution differences SHALL NOT reset or clamp the camera on selection. If the selected style disappears, selection SHALL fall back to the current displayable default or no style.
+The viewer SHALL initially select the supplied displayable default style. Only ready styles with a tile URL SHALL be selectable. Switching styles SHALL retain the center and preserve zoom up to the active style limit. Changing the server default or display order SHALL NOT replace a surviving local selection. If the selected style disappears, selection SHALL fall back to the current displayable default or no style.
 
 #### Scenario: Switch and remove a selected style
 
 - **WHEN** a user switches between ready styles after panning and zooming
-- **THEN** the same location remains visible at the same scale
+- **THEN** the same location remains visible at the previous scale up to the active zoom limit
 - **WHEN** the selected style is removed
 - **THEN** the next available default is shown without resetting the camera
+
+### Requirement: Limit zoom by active tile pyramid
+
+The maximum camera zoom SHALL be 8 plus one level for each level of `tileGeometry.maxZoom` above 5. The maximum SHALL default to 8 without a ready style.
+
+#### Scenario: Switch from a large style to a smaller style
+
+- **WHEN** the camera is at zoom 10 on a style with tile levels 0 through 7 and the user selects a style with tile levels 0 through 5
+- **THEN** the camera retains its center and returns to zoom 8
 
 ### Requirement: Control the viewport
 

@@ -5,7 +5,7 @@ namespace Pinveria.Domain.Maps;
 public static class MapErrors
 {
 	public static readonly Error InvalidDimensions = new(
-		"Map.Dimensions.Invalid", "Width and height must be between 1 and 16384.", "Dimensions", ErrorType.Validation);
+		"Map.Dimensions.Invalid", "Width and height must be between 1 and 49152.", "Dimensions", ErrorType.Validation);
 
 	public static readonly Error InvalidDefaultStyle = new(
 		"Map.DefaultStyle.Invalid", "Choose a ready style as default.", "DefaultStyleId", ErrorType.Validation);

@@ -5,7 +5,7 @@ namespace Pinveria.Domain.Maps;
 public sealed record MapGeometry
 {
 	public const int TileSize = 512;
-	public const int MaximumDimension = 16384;
+	public const int MaximumDimension = 49152;
 
 	internal MapGeometry(int width, int height)
 	{

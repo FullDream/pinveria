@@ -123,7 +123,7 @@ POST /games/{gameId}/maps/{mapId}/styles SHALL accept application/json with requ
 
 ### Requirement: Enforce configurable single-file upload limits
 
-Original admission SHALL remain in the media library under its configurable default 314572800-byte limit and raster bounds 1..16384. Style attachment SHALL introduce neither another upload path nor a byte limit. Differences from logical dimensions or aspect ratio SHALL NOT reject eligible images.
+Original admission SHALL remain in the media library under its configurable default 536870912-byte limit and raster bounds 1..49152. Style attachment SHALL introduce neither another upload path nor a byte limit. Differences from logical dimensions or aspect ratio SHALL NOT reject eligible images.
 
 #### Scenario: Accept configured boundaries
 
@@ -163,7 +163,7 @@ Style sources SHALL reference verified static JPEG, PNG, WebP, or AVIF library i
 
 ### Requirement: Align all styles in the fixed centered coordinate space
 
-Maps SHALL NOT store or initialize per-map logical dimensions from styles. Every committed style attachment SHALL validate its raster source within library bounds (`1..16384`) and produce its own native tile pyramid (`tileGeometry`). In the fixed `[-100, 100]` logical space, each style SHALL center at `(0, 0)` with uniform scale `200 / max(sourceWidth, sourceHeight)`, preserving native aspect ratio. Style mutations—including deleting all styles—SHALL preserve original bytes and marker coordinates. No resizing endpoint SHALL exist.
+Maps SHALL NOT store or initialize per-map logical dimensions from styles. Every committed style attachment SHALL validate its raster source within library bounds (`1..49152`) and produce its own native tile pyramid (`tileGeometry`). In the fixed `[-100, 100]` logical space, each style SHALL center at `(0, 0)` with uniform scale `200 / max(sourceWidth, sourceHeight)`, preserving native aspect ratio. Style mutations—including deleting all styles—SHALL preserve original bytes and marker coordinates. No resizing endpoint SHALL exist.
 
 #### Scenario: Attach styles at different resolutions and aspect ratios
 

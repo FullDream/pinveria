@@ -82,11 +82,11 @@ The field SHALL accept an optional destination folder identifier. Device uploads
 
 ### Requirement: Validate file size and accepted formats consistently with the backend
 
-The field SHALL validate dropped and device-selected files against the configured maximum byte size (defaulting to 300 MiB) and accepted MIME types before starting an upload. Invalid files SHALL display a clear error without clearing an already selected valid asset.
+The field SHALL validate dropped and device-selected files against the configured maximum byte size (defaulting to 512 MiB) and accepted MIME types before starting an upload. Invalid files SHALL display a clear error without clearing an already selected valid asset.
 
 #### Scenario: Reject an oversized or unsupported file
 
-- **WHEN** the operator drops a file exceeding 300 MiB or an unsupported format (such as SVG on a raster-only field)
+- **WHEN** the operator drops a file exceeding 512 MiB or an unsupported format (such as SVG on a raster-only field)
 - **THEN** no upload request is sent, a validation error is displayed, and any existing valid selection remains intact
 
 ### Requirement: Manage multi-asset image galleries with carousel and responsive editor
