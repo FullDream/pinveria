@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127205738_RemoveMapLogicalDimensions";
+    public override string LastMigrationId => "20261128233132_AddMapDefaultMediaFolders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -320,6 +320,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("CategoriesFolderId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -334,6 +337,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("LastCreationSequence")
                     .HasColumnType("bigint");
+
+                b.Property<Guid?>("MarkersFolderId")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -355,12 +361,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
+                b.Property<Guid?>("StylesFolderId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.HasKey("Id");
 
+                b.HasIndex("CategoriesFolderId");
+
                 b.HasIndex("GameId");
+
+                b.HasIndex("MarkersFolderId");
+
+                b.HasIndex("StylesFolderId");
 
                 b.HasIndex("GameId", "NormalizedName")
                     .IsUnique();
@@ -724,11 +739,32 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Pinveria.Domain.Maps.Map", b =>
             {
+                b.HasOne("Pinveria.Domain.Media.MediaFolder", "CategoriesFolder")
+                    .WithMany()
+                    .HasForeignKey("CategoriesFolderId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Pinveria.Domain.Games.Game", null)
                     .WithMany()
                     .HasForeignKey("GameId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.HasOne("Pinveria.Domain.Media.MediaFolder", "MarkersFolder")
+                    .WithMany()
+                    .HasForeignKey("MarkersFolderId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Pinveria.Domain.Media.MediaFolder", "StylesFolder")
+                    .WithMany()
+                    .HasForeignKey("StylesFolderId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.Navigation("CategoriesFolder");
+
+                b.Navigation("MarkersFolder");
+
+                b.Navigation("StylesFolder");
             });
 
         modelBuilder.Entity("Pinveria.Domain.Maps.MapStyle", b =>

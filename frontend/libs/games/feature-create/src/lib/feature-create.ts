@@ -2,10 +2,9 @@ import { formatDate } from '@angular/common'
 import { Component, computed, effect, inject, signal } from '@angular/core'
 import { apply, disabled, form, FormRoot } from '@angular/forms/signals'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
-import { GamesQueryOptions, getGameErrorMessage, type Game, type ImageAsset } from '@pinveria/games/data-access'
+import { GamesQueryOptions, getGameErrorMessage } from '@pinveria/games/data-access'
 import { GameFields, createGameFormModel, gameFormSchema } from '@pinveria/games/ui'
-import { Button, PageHeaderPortal, ConfirmationDialog, MediaPickerDialog } from '@pinveria/shared/ui'
-import { type PickerContext } from '@pinveria/shared/util'
+import { Button, PageHeaderPortal, ConfirmationDialog } from '@pinveria/shared/ui'
 import { BrnDialogService } from '@spartan-ng/brain/dialog'
 import { provideIcons } from '@ng-icons/core'
 import { matAddRound } from '@ng-icons/material-symbols/round'
@@ -26,10 +25,6 @@ export class FeatureCreate {
 	readonly #create = injectMutation(() => this.#options.create())
 	readonly #model = signal(createGameFormModel())
 
-	protected readonly banner = signal<ImageAsset | undefined>(undefined)
-
-	protected readonly cover = signal<ImageAsset | undefined>(undefined)
-
 	protected readonly fields = form(
 		this.#model,
 		path => {
@@ -40,6 +35,8 @@ export class FeatureCreate {
 			submission: {
 				action: async fields => {
 					const model = this.#model()
+
+					if (!model.coverId) return
 
 					await this.#create
 						.mutateAsync(
@@ -114,50 +111,8 @@ export class FeatureCreate {
 			)
 	}
 
-	protected chooseCover(): void {
-		this.#dialogs
-			.open<PickerContext, Game['cover']>(
-				MediaPickerDialog,
-				undefined,
-				{ mode: 'image' },
-				{ ariaLabel: 'Choose a game cover' },
-			)
-			.closed$.pipe(take(1))
-			.subscribe(image => {
-				if (!image) return
-
-				this.cover.set(image)
-				this.#model.update(model => ({ ...model, coverId: image.id }))
-				this.fields.coverId().markAsDirty()
-			})
-	}
-
-	protected chooseBanner(): void {
-		this.#dialogs
-			.open<PickerContext, Game['cover']>(
-				MediaPickerDialog,
-				undefined,
-				{ mode: 'image' },
-				{ ariaLabel: 'Choose a game banner' },
-			)
-			.closed$.pipe(take(1))
-			.subscribe(image => {
-				if (!image) return
-
-				this.banner.set(image)
-				this.#model.update(model => ({ ...model, bannerId: image.id }))
-				this.fields.bannerId().markAsDirty()
-			})
-	}
-	protected removeBanner(): void {
-		this.banner.set(undefined)
-		this.#model.update(model => ({ ...model, bannerId: '' }))
-		this.fields.bannerId().markAsDirty()
-	}
 	protected discard(): void {
 		this.#model.set(createGameFormModel())
-		this.cover.set(undefined)
-		this.banner.set(undefined)
 		this.fields().reset()
 		this.#create.reset()
 	}

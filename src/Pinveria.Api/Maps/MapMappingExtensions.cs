@@ -11,7 +11,7 @@ internal static class MapMappingExtensions
 
 	internal static UpdateMap ToCommand(this UpdateMapRequest request, Guid gameId, Guid mapId) =>
 		new(gameId, mapId, request.Name, request.DefaultStyleId, request.StyleOrder, request.Slug, request.Status,
-			request.Description);
+			request.Description, request.StylesFolderId, request.CategoriesFolderId, request.MarkersFolderId);
 
 	internal static CreateMap ToCommand(this CreateMapRequest request, Guid gameId) =>
 		new(gameId, request.Name, request.Slug, request.Status, request.Description);

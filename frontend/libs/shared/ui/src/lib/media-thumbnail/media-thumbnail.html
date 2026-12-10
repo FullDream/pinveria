@@ -3,28 +3,39 @@
 		<ng-icon name="matBrokenImageRound" size="30" aria-hidden="true" />
 		<span class="text-xs">Image unavailable</span>
 	</div>
-} @else if (optimizationEnabled) {
-	<img
-		[ngSrc]="image().url"
-		[ngSrcset]="srcset"
-		[alt]="image().alt"
-		fill
-		[priority]="initialPriority()"
-		[sizes]="sizes()"
-		[loaderParams]="loaderParams()"
-		[placeholder]="image().placeholder ?? false"
-		[style.object-fit]="fit()"
-		(error)="failedUrl.set(image().url)"
-	/>
 } @else {
-	<img
-		[ngSrc]="image().url"
-		[alt]="image().alt"
-		fill
-		[priority]="initialPriority()"
-		sizes="100vw"
-		[placeholder]="image().placeholder ?? false"
-		[style.object-fit]="fit()"
-		(error)="failedUrl.set(image().url)"
-	/>
+	@if (backdropUrl(); as blurSrc) {
+		<img
+			[src]="blurSrc"
+			alt=""
+			aria-hidden="true"
+			class="inset-0 size-full scale-110 object-cover opacity-55 blur-xl pointer-events-none select-none absolute"
+		/>
+		<div class="inset-0 bg-background/15 pointer-events-none absolute" aria-hidden="true"></div>
+	}
+	@if (optimizationEnabled) {
+		<img
+			[ngSrc]="image().url"
+			[ngSrcset]="srcset"
+			[alt]="image().alt"
+			fill
+			[priority]="initialPriority()"
+			[sizes]="sizes()"
+			[loaderParams]="loaderParams()"
+			[placeholder]="backdropUrl() ? false : (image().placeholder ?? false)"
+			[style.object-fit]="fit()"
+			(error)="failedUrl.set(image().url)"
+		/>
+	} @else {
+		<img
+			[ngSrc]="image().url"
+			[alt]="image().alt"
+			fill
+			[priority]="initialPriority()"
+			sizes="100vw"
+			[placeholder]="backdropUrl() ? false : (image().placeholder ?? false)"
+			[style.object-fit]="fit()"
+			(error)="failedUrl.set(image().url)"
+		/>
+	}
 }

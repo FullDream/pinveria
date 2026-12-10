@@ -10,23 +10,15 @@
 
 	@if (!context.style) {
 		<ui-field label="Source image" description="JPEG, PNG, WebP or AVIF at any supported resolution.">
-			<input type="hidden" [formField]="fields.sourceAssetId" />
-
-			@if (source(); as image) {
-				<ui-media-thumbnail class="h-32 rounded-md w-full border" [image]="image" sizes="400px" />
-				<p class="text-sm truncate">{{ image.name }}</p>
-			}
-
-			<button
+			<ui-media-upload
 				id="style-source"
-				ui-button
-				type="button"
-				variant="outline"
-				[disabled]="fields().submitting()"
-				(click)="chooseImage()"
-			>
-				Choose library image
-			</button>
+				aspectClass="min-h-48"
+				[formField]="fields.sourceAssetId"
+				[asset]="source()"
+				[folderId]="context.map.stylesFolder?.id ?? null"
+				[accept]="rasterAccept"
+				(assetChange)="source.set($event)"
+			/>
 		</ui-field>
 	}
 

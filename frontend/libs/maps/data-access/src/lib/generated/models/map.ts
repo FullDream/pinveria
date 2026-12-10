@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { MapStyle } from './map-style'
+import type { MediaFolderSummary } from './media-folder-summary'
 import type { PublicationStatus } from './publication-status'
 
 export type Map = {
@@ -20,4 +21,10 @@ export type Map = {
 	createdAt: string
 	updatedAt: string
 	status: PublicationStatus
+	/** @nullable */
+	stylesFolder?: MediaFolderSummary | null
+	/** @nullable */
+	categoriesFolder?: MediaFolderSummary | null
+	/** @nullable */
+	markersFolder?: MediaFolderSummary | null
 }

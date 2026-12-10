@@ -11,6 +11,7 @@
 				<h2 hlmSheetTitle class="font-semibold">File details</h2>
 				<button
 					ui-button
+					type="button"
 					variant="ghost"
 					size="sm"
 					[disabled]="mediaForm().submitting()"
@@ -50,36 +51,16 @@
 							<input id="media-details-alt" hlmInput [formField]="mediaForm.alt" />
 						</ui-field>
 					} @else {
-						<div class="gap-2 flex flex-col">
-							<span class="text-sm font-medium">Video cover</span>
-
-							@if (preview(); as preview) {
-								<ui-media-thumbnail class="h-28 rounded-lg" [image]="preview" sizes="200px" />
-							}
-
-							<div class="gap-2 flex">
-								<button
-									type="button"
-									ui-button
-									variant="outline"
-									size="sm"
-									[disabled]="mediaForm().submitting()"
-									(click)="chooseCover()"
-								>
-									Choose image
-								</button>
-								<button
-									type="button"
-									ui-button
-									variant="ghost"
-									size="sm"
-									[disabled]="!preview() || mediaForm().submitting()"
-									(click)="choosePreview(null)"
-								>
-									Remove cover
-								</button>
-							</div>
-						</div>
+						<ui-field label="Video cover">
+							<ui-media-upload
+								id="media-details-cover"
+								aspectClass="aspect-video min-h-40"
+								[formField]="mediaForm.previewAssetId"
+								[asset]="preview()"
+								[folderId]="asset.folderId"
+								(assetChange)="onPreviewChange($event)"
+							/>
+						</ui-field>
 					}
 
 					@if (errorMessage()) {

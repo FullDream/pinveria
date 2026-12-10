@@ -64,14 +64,17 @@
 			@if (context.kind === 'category') {
 				<hlm-input-group-addon align="inline-end">
 					<button
+						type="button"
 						hlmInputGroupButton
+						aria-label="Reset color"
+						hlmTooltip="Reset color"
 						[disabled]="!fields.color().value()"
 						(click)="fields.color().markAsDirty(); fields.color().value.set('')"
 						class="ml-auto"
 						size="icon-xs"
 						variant="ghost"
 					>
-						<ng-icon name="matFormatColorResetRound" />
+						<ng-icon name="matFormatColorResetRound" aria-hidden="true" />
 					</button>
 				</hlm-input-group-addon>
 			}
@@ -79,35 +82,25 @@
 	</ui-field>
 
 	<ui-field label="Icon (optional)">
-		@if (icon(); as image) {
-			<div class="gap-3 flex items-center">
-				<maps-category-icon class="size-12" [iconUrl]="image.url" [color]="fields.color().value() || null" />
-				<span class="min-w-0 text-sm truncate">{{ image.name }}</span>
-			</div>
-		}
-		<div class="gap-2 flex flex-wrap">
-			<button
-				id="category-icon"
-				ui-button
-				type="button"
-				variant="outline"
-				[disabled]="fields().submitting()"
-				(click)="chooseIcon()"
-			>
-				Choose library image
-			</button>
-			@if (icon()) {
-				<button
-					ui-button
-					type="button"
-					variant="ghost"
-					[disabled]="fields().submitting()"
-					(click)="clearIcon()"
-				>
-					Remove icon
-				</button>
-			}
-		</div>
+		<ui-media-upload
+			id="category-icon"
+			aspectClass="min-h-40"
+			[formField]="fields.iconAssetId"
+			[asset]="icon()"
+			[folderId]="context.categoriesFolderId ?? null"
+			(assetChange)="icon.set($event)"
+		>
+			<ng-template #mediaPreview let-image>
+				<div class="p-4 gap-3 flex flex-col items-center justify-center text-center">
+					<maps-category-icon
+						class="size-12"
+						[iconUrl]="image.url"
+						[color]="fields.color().value() || null"
+					/>
+					<span class="max-w-full truncate text-sm font-medium">{{ image.name }}</span>
+				</div>
+			</ng-template>
+		</ui-media-upload>
 	</ui-field>
 
 	<div hlmField orientation="horizontal" class="items-center justify-between">

@@ -1,7 +1,17 @@
 import { CdkMonitorFocus } from '@angular/cdk/a11y'
 import { CdkDrag, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop'
 import { BreakpointObserver } from '@angular/cdk/layout'
-import { Component, computed, DestroyRef, effect, inject, signal, viewChildren } from '@angular/core'
+import {
+	Component,
+	computed,
+	DestroyRef,
+	effect,
+	inject,
+	signal,
+	type TemplateRef,
+	viewChild,
+	viewChildren,
+} from '@angular/core'
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop'
 import { FormsModule } from '@angular/forms'
 import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router'
@@ -12,7 +22,17 @@ import {
 	type MediaItem,
 	type MediaUploadMutation,
 } from '@pinveria/media/data-access'
-import { Button, ErrorState, PageHeaderPortal, PendingChanges, type WorkspaceBreadcrumb } from '@pinveria/shared/ui'
+import {
+	Button,
+	ErrorState,
+	FileDragDropDirective,
+	PageHeaderPortal,
+	PendingChanges,
+	type FileUploadState,
+	type FileWithPreview,
+	type WorkspaceBreadcrumb,
+} from '@pinveria/shared/ui'
+import { DEFAULT_LIBRARY_MEDIA_ACCEPT, MEDIA_MAX_FILE_BYTES } from '@pinveria/shared/util'
 import { NgIcon, provideIcons } from '@ng-icons/core'
 import {
 	matArrowUpwardRound,
@@ -22,8 +42,9 @@ import {
 	matRefreshRound,
 	matUploadRound,
 } from '@ng-icons/material-symbols/round'
-import { BrnDialogService } from '@spartan-ng/brain/dialog'
+import { BrnDialogService, type BrnDialogContext } from '@spartan-ng/brain/dialog'
 import { toast } from '@spartan-ng/brain/sonner'
+import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog'
 import { HlmEmptyImports } from '@spartan-ng/helm/empty'
 import { HlmInput } from '@spartan-ng/helm/input'
 import { HlmNumberedPaginationQueryParams } from '@spartan-ng/helm/pagination'
@@ -44,6 +65,8 @@ import {
 	searchQueryParamOptions,
 } from './feature-list-query-params'
 
+type DeleteFolderDialogContext = BrnDialogContext<{ folderName: string }>
+
 @Component({
 	selector: 'media-feature-list',
 	imports: [
@@ -53,6 +76,8 @@ import {
 		HlmNumberedPaginationQueryParams,
 		Button,
 		ErrorState,
+		FileDragDropDirective,
+		HlmAlertDialogImports,
 		HlmEmptyImports,
 		HlmInput,
 		NgIcon,
@@ -110,11 +135,18 @@ export class FeatureList {
 
 	protected readonly getMediaErrorMessage = getMediaErrorMessage
 	protected readonly uploadProgress = this.#mediaQueryOptions.uploadProgress
+	protected readonly mediaAccept = DEFAULT_LIBRARY_MEDIA_ACCEPT
+	protected readonly maxFileBytes = MEDIA_MAX_FILE_BYTES
 
 	protected readonly acceptsDrop = (drag: CdkDrag<string>, list: CdkDropList<string | null>): boolean =>
 		!list.disabled && this.canDrop(list.data, drag.data)
 
 	#opener: HTMLElement | null = null
+
+	protected readonly deleteFolderDialogTemplate =
+		viewChild.required<TemplateRef<DeleteFolderDialogContext>>('deleteFolderDialog')
+	protected readonly contentDropzone = viewChild<FileDragDropDirective>('contentDropzone')
+	protected readonly dropLists = viewChildren(CdkDropList)
 
 	protected readonly showActionLabels = toSignal(
 		this.#breakpointObserver.observe('(min-width: 640px)').pipe(map(result => result.matches)),
@@ -149,8 +181,14 @@ export class FeatureList {
 	)
 
 	protected readonly dragged = signal<string | null>(null)
-	protected readonly dropLists = viewChildren(CdkDropList)
 	protected readonly hoveredFolder = signal<string | null>(null)
+	protected readonly dropzoneState = signal<FileUploadState>({
+		files: [],
+		isDragging: false,
+		errors: [],
+	})
+
+	protected readonly externalDragging = computed(() => this.dropzoneState().isDragging && !this.dragged())
 
 	protected readonly breadcrumbs = computed<WorkspaceBreadcrumb[]>(() => {
 		const data = this.folderQuery.data()
@@ -184,6 +222,12 @@ export class FeatureList {
 				})
 			}
 		})
+
+		effect(() => {
+			for (const message of this.dropzoneState().errors) {
+				toast.error(message)
+			}
+		})
 	}
 
 	protected retry(): void {
@@ -200,24 +244,33 @@ export class FeatureList {
 		this.#opener?.focus()
 	}
 
-	protected uploadFile(event: Event): void {
+	protected uploadFiles(event: Event): void {
 		const input = event.target as HTMLInputElement
-		const file = input.files?.[0]
+		const files = input.files ? Array.from(input.files) : []
 
-		if (file) {
-			this.#uploadMediaMutation.mutate({
-				key: crypto.randomUUID(),
-				file,
-				folderId: this.folderId(),
-				controller: new AbortController(),
-			})
+		if (!files.length) return
 
-			input.value = ''
-		}
+		this.#dispatchUploads(files)
+		input.value = ''
+	}
+
+	protected onDroppedFiles(added: FileWithPreview[]): void {
+		const files = added.map(item => item.file).filter((file): file is File => file instanceof File)
+
+		this.contentDropzone()?.clearFiles()
+
+		if (!files.length) return
+
+		this.#dispatchUploads(files)
 	}
 
 	protected retryUpload(upload: MediaUploadMutation): void {
 		this.#uploadMediaMutation.mutate({ ...upload.variables, controller: new AbortController() })
+	}
+
+	protected cancelUpload(upload: MediaUploadMutation): void {
+		upload.variables.controller.abort()
+		upload.remove()
 	}
 
 	protected openFolderEditor(folder: MediaFolder | null = null): void {
@@ -244,18 +297,30 @@ export class FeatureList {
 
 	protected removeItem(item: MediaItem): void {
 		this.#whenLeavingAllowed(() => {
-			const dialog = this.#dialogService.open(
-				ConfirmationDialog,
-				undefined,
-				{
-					title: `Delete ${item.type === 'folder' ? 'folder' : 'file'}?`,
-					description: `“${item.name}” will be permanently deleted. Used files and nonempty folders cannot be deleted.`,
-					confirm: 'Delete',
-					cancel: 'Cancel',
-					destructive: true,
-				},
-				{ ariaLabel: 'Confirm deletion', role: 'alertdialog' },
-			)
+			const dialog =
+				item.type === 'folder'
+					? this.#dialogService.open<{ folderName: string }, boolean>(
+							this.deleteFolderDialogTemplate(),
+							undefined,
+							{ folderName: item.name },
+							{
+								ariaLabel: 'Confirm folder deletion',
+								role: 'alertdialog',
+								closeOnOutsidePointerEvents: false,
+							},
+						)
+					: this.#dialogService.open(
+							ConfirmationDialog,
+							undefined,
+							{
+								title: 'Delete file?',
+								description: `“${item.name}” will be permanently deleted. Used files cannot be deleted.`,
+								confirm: 'Delete',
+								cancel: 'Cancel',
+								destructive: true,
+							},
+							{ ariaLabel: 'Confirm deletion', role: 'alertdialog' },
+						)
 
 			dialog.closed$
 				.pipe(
@@ -289,6 +354,19 @@ export class FeatureList {
 
 	protected dropped<T extends string | null>(event: CdkDragDrop<T, unknown, string>): void {
 		if (event.isPointerOverContainer) this.#dropToFolder(event.container.data, event.item.data)
+	}
+
+	#dispatchUploads(files: File[]): void {
+		const targetFolderId = this.folderId()
+
+		for (const file of files) {
+			this.#uploadMediaMutation.mutate({
+				key: crypto.randomUUID(),
+				file,
+				folderId: targetFolderId,
+				controller: new AbortController(),
+			})
+		}
 	}
 
 	#dismissDetails(): void {

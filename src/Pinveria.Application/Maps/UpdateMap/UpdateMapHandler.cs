@@ -1,7 +1,9 @@
 using Pinveria.Domain.ValueObjects;
 using Pinveria.Application.Abstractions.Persistence;
 using Pinveria.Application.Maps.Processing;
+using Pinveria.Application.Media;
 using Pinveria.Domain.Maps;
+using Pinveria.Domain.Media;
 using Pinveria.Domain;
 using Pinveria.Domain.Result;
 using Mediator;
@@ -16,6 +18,27 @@ public sealed class UpdateMapHandler(IApplicationDbContext context, IMapProgress
 	{
 		await using var transaction = await context.BeginTransactionAsync(cancellationToken);
 		await context.LockMapAsync(command.MapId, cancellationToken);
+
+		var requestedFolderIds = new[]
+		{
+			command.StylesFolderId.IsSpecified ? command.StylesFolderId.Value : null,
+			command.CategoriesFolderId.IsSpecified ? command.CategoriesFolderId.Value : null,
+			command.MarkersFolderId.IsSpecified ? command.MarkersFolderId.Value : null
+		}.Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToArray();
+
+		var foldersById = new Dictionary<Guid, MediaFolder>();
+
+		if (requestedFolderIds.Length > 0)
+		{
+			await context.LockMediaFoldersAsync(cancellationToken);
+
+			foldersById = await context.MediaFolders.AsTracking()
+				.Where(folder => requestedFolderIds.Contains(folder.Id))
+				.ToDictionaryAsync(folder => folder.Id, cancellationToken);
+
+			if (foldersById.Count != requestedFolderIds.Length)
+				return MediaOperationErrors.FolderNotFound;
+		}
 
 		var map = await context.Maps.AsTracking().ForMap(command.GameId, command.MapId).WithStyles()
 			.SingleOrDefaultAsync(cancellationToken);
@@ -46,9 +69,21 @@ public sealed class UpdateMapHandler(IApplicationDbContext context, IMapProgress
 			? Optional<IReadOnlyList<Guid>?>.From(command.StyleOrder.Value!.Select(id => id.GetValueOrDefault()).ToArray())
 			: default;
 
+		var stylesFolder = command.StylesFolderId.IsSpecified
+			? Optional<MediaFolder?>.From(command.StylesFolderId.Value is { } stylesId ? foldersById[stylesId] : null)
+			: default;
+
+		var categoriesFolder = command.CategoriesFolderId.IsSpecified
+			? Optional<MediaFolder?>.From(command.CategoriesFolderId.Value is { } categoriesId ? foldersById[categoriesId] : null)
+			: default;
+
+		var markersFolder = command.MarkersFolderId.IsSpecified
+			? Optional<MediaFolder?>.From(command.MarkersFolderId.Value is { } markersId ? foldersById[markersId] : null)
+			: default;
+
 		var result = map.Update(command.Name, command.DefaultStyleId, order,
 			command.Slug.IsSpecified ? Optional<Slug?>.From(slug.Value) : default,
-			command.Status, command.Description);
+			command.Status, command.Description, stylesFolder, categoriesFolder, markersFolder);
 
 		if (result.IsFailure)
 			return result.Errors;

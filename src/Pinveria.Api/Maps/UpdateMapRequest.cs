@@ -5,7 +5,7 @@ using Pinveria.Domain;
 namespace Pinveria.Api.Maps;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-[Description("Supply name, slug, description, defaultStyleId, styleOrder, or status. Null is invalid for required fields; geometry is immutable.")]
+[Description("Supply name, slug, description, defaultStyleId, styleOrder, status, stylesFolderId, categoriesFolderId, or markersFolderId. Null is invalid for required fields; geometry is immutable.")]
 public sealed record UpdateMapRequest
 {
 	public Optional<string?> Name { get; init; }
@@ -14,4 +14,7 @@ public sealed record UpdateMapRequest
 	public Optional<Guid?> DefaultStyleId { get; init; }
 	public Optional<IReadOnlyList<Guid?>?> StyleOrder { get; init; }
 	public Optional<PublicationStatus?> Status { get; init; }
+	public Optional<Guid?> StylesFolderId { get; init; }
+	public Optional<Guid?> CategoriesFolderId { get; init; }
+	public Optional<Guid?> MarkersFolderId { get; init; }
 }

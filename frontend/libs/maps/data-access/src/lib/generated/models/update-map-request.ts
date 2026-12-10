@@ -7,7 +7,7 @@
 import type { PublicationStatus } from './publication-status'
 
 /**
- * Supply name, slug, description, defaultStyleId, styleOrder, or status. Null is invalid for required fields; geometry is immutable.
+ * Supply name, slug, description, defaultStyleId, styleOrder, status, stylesFolderId, categoriesFolderId, or markersFolderId. Null is invalid for required fields; geometry is immutable.
  */
 export type UpdateMapRequest = {
 	/**
@@ -28,4 +28,10 @@ export type UpdateMapRequest = {
 	/** @nullable */
 	styleOrder?: (string | null)[] | null
 	status?: PublicationStatus
+	/** @nullable */
+	stylesFolderId?: string | null
+	/** @nullable */
+	categoriesFolderId?: string | null
+	/** @nullable */
+	markersFolderId?: string | null
 }

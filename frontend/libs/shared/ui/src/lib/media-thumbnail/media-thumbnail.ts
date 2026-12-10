@@ -24,6 +24,7 @@ export class MediaThumbnail {
 	readonly sizes = input<string>('100vw')
 	readonly format = input<MediaImageFormat | null>(null)
 	readonly priority = input(false, { transform: booleanAttribute })
+	readonly blurredBackdrop = input(false, { transform: booleanAttribute })
 
 	protected readonly optimizationEnabled = inject(MEDIA_IMAGE_OPTIMIZATION_ENABLED)
 	protected readonly srcset = MEDIA_IMAGE_SRCSET
@@ -32,6 +33,12 @@ export class MediaThumbnail {
 	protected readonly initialPriority = linkedSignal<boolean, boolean>({
 		source: this.priority,
 		computation: (value, previous) => previous?.value ?? value,
+	})
+
+	protected readonly backdropUrl = computed<string | null>(() => {
+		if (!this.blurredBackdrop() || this.fit() !== 'contain' || this.unavailable()) return null
+
+		return this.image().placeholder || this.image().url
 	})
 
 	protected readonly loaderParams = computed<Record<string, unknown> | undefined>(() => {

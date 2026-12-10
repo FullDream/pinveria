@@ -23,6 +23,15 @@ public sealed class MapConfiguration : IEntityTypeConfiguration<Map>
 		builder.HasOne<Game>().WithMany().HasForeignKey(map => map.GameId).OnDelete(DeleteBehavior.Cascade);
 		builder.Property(map => map.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
 
+		builder.HasOne(map => map.StylesFolder).WithMany().HasForeignKey(map => map.StylesFolderId)
+			.OnDelete(DeleteBehavior.SetNull);
+
+		builder.HasOne(map => map.CategoriesFolder).WithMany().HasForeignKey(map => map.CategoriesFolderId)
+			.OnDelete(DeleteBehavior.SetNull);
+
+		builder.HasOne(map => map.MarkersFolder).WithMany().HasForeignKey(map => map.MarkersFolderId)
+			.OnDelete(DeleteBehavior.SetNull);
+
 		builder.HasMany(map => map.Styles).WithOne().HasForeignKey(style => style.MapId)
 			.OnDelete(DeleteBehavior.Cascade);
 

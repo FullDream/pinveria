@@ -77,6 +77,9 @@ public class PublicReadContractTests
 		var summary = schemas.GetProperty("PublicGameMap").GetProperty("properties");
 
 		Assert.True(map.TryGetProperty("description", out _));
+		Assert.False(map.TryGetProperty("stylesFolder", out _));
+		Assert.False(map.TryGetProperty("categoriesFolder", out _));
+		Assert.False(map.TryGetProperty("markersFolder", out _));
 		Assert.Equal("integer", summary.GetProperty("markersCount").GetProperty("type").GetString());
 		Assert.Equal("integer", summary.GetProperty("categoriesCount").GetProperty("type").GetString());
 

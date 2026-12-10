@@ -20,7 +20,10 @@ public static class MapMappingExtensions
 			.Select(style => style.ToDto(progress)).ToArray(),
 		map.CreatedAt,
 		map.UpdatedAt,
-		map.Status);
+		map.Status,
+		map.StylesFolder?.ToSummaryDto(),
+		map.CategoriesFolder?.ToSummaryDto(),
+		map.MarkersFolder?.ToSummaryDto());
 
 	public static MapStyleDto ToDto(this MapStyle style, IMapProgress? progress = null)
 	{

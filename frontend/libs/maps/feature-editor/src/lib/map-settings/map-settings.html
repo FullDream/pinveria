@@ -37,6 +37,103 @@
 				<hlm-switch inputId="map-settings-published" [formField]="fields.published" />
 			</div>
 
+			<div class="pt-2 gap-3 flex flex-col border-t">
+				<p class="text-xs font-medium text-muted-foreground">Default media folders</p>
+
+				<div class="gap-1.5 flex flex-col">
+					<span class="text-sm font-medium">Styles folder</span>
+					<div class="gap-1.5 flex items-center">
+						<button
+							ui-button
+							type="button"
+							variant="outline"
+							size="sm"
+							icon="matFolderRound"
+							class="min-w-0 flex-1 justify-start truncate"
+							[disabled]="fields().submitting()"
+							(click)="chooseFolder('styles')"
+						>
+							<span class="truncate">{{ stylesFolderLabel() }}</span>
+						</button>
+						@if (nameModel().stylesFolderId) {
+							<button
+								ui-button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								icon="matCloseRound"
+								aria-label="Reset styles folder to library root"
+								hlmTooltip="Reset to library root"
+								[disabled]="fields().submitting()"
+								(click)="clearFolder('styles')"
+							></button>
+						}
+					</div>
+				</div>
+
+				<div class="gap-1.5 flex flex-col">
+					<span class="text-sm font-medium">Categories folder</span>
+					<div class="gap-1.5 flex items-center">
+						<button
+							ui-button
+							type="button"
+							variant="outline"
+							size="sm"
+							icon="matFolderRound"
+							class="min-w-0 flex-1 justify-start truncate"
+							[disabled]="fields().submitting()"
+							(click)="chooseFolder('categories')"
+						>
+							<span class="truncate">{{ categoriesFolderLabel() }}</span>
+						</button>
+						@if (nameModel().categoriesFolderId) {
+							<button
+								ui-button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								icon="matCloseRound"
+								aria-label="Reset categories folder to library root"
+								hlmTooltip="Reset to library root"
+								[disabled]="fields().submitting()"
+								(click)="clearFolder('categories')"
+							></button>
+						}
+					</div>
+				</div>
+
+				<div class="gap-1.5 flex flex-col">
+					<span class="text-sm font-medium">Markers folder</span>
+					<div class="gap-1.5 flex items-center">
+						<button
+							ui-button
+							type="button"
+							variant="outline"
+							size="sm"
+							icon="matFolderRound"
+							class="min-w-0 flex-1 justify-start truncate"
+							[disabled]="fields().submitting()"
+							(click)="chooseFolder('markers')"
+						>
+							<span class="truncate">{{ markersFolderLabel() }}</span>
+						</button>
+						@if (nameModel().markersFolderId) {
+							<button
+								ui-button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								icon="matCloseRound"
+								aria-label="Reset markers folder to library root"
+								hlmTooltip="Reset to library root"
+								[disabled]="fields().submitting()"
+								(click)="clearFolder('markers')"
+							></button>
+						}
+					</div>
+				</div>
+			</div>
+
 			@if (error()) {
 				<hlm-field-error forceShow>{{ error() }}</hlm-field-error>
 			}

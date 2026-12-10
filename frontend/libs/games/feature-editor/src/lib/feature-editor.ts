@@ -10,10 +10,9 @@ import {
 	ErrorState,
 	PageHeaderPortal,
 	ConfirmationDialog,
-	MediaPickerDialog,
 	MediaThumbnail,
 } from '@pinveria/shared/ui'
-import { getDirtyValues, type PickerContext } from '@pinveria/shared/util'
+import { getDirtyValues } from '@pinveria/shared/util'
 import { BrnDialogService } from '@spartan-ng/brain/dialog'
 import { NgIcon, provideIcons } from '@ng-icons/core'
 import {
@@ -90,17 +89,6 @@ export class FeatureEditor {
 			previous && previous.source.id === id && previous.source.game ? previous.value : createGameFormModel(game),
 	})
 
-	readonly #selectedCover = linkedSignal<string, Game['cover'] | null>({ source: this.id, computation: () => null })
-	readonly #selectedBanner = linkedSignal<string, Game['banner'] | undefined>({
-		source: this.id,
-		computation: () => undefined,
-	})
-	protected readonly banner = computed(() =>
-		this.#selectedBanner() === undefined ? this.game.data()?.banner : this.#selectedBanner(),
-	)
-
-	protected readonly cover = computed(() => this.#selectedCover() ?? this.game.data()?.cover)
-
 	protected readonly fields = form(
 		this.#model,
 		path => {
@@ -112,9 +100,10 @@ export class FeatureEditor {
 		{
 			submission: {
 				action: async fields => {
-					const { releaseDate, ...dirty } = getDirtyValues(fields)
+					const { releaseDate, coverId, ...dirty } = getDirtyValues(fields)
 					const patch = {
 						...dirty,
+						...(coverId ? { coverId } : {}),
 						...(dirty.bannerId !== undefined ? { bannerId: dirty.bannerId || null } : {}),
 						...(releaseDate !== undefined
 							? {
@@ -133,8 +122,6 @@ export class FeatureEditor {
 							{
 								onSuccess: game => {
 									this.#model.set(createGameFormModel(game))
-									this.#selectedCover.set(null)
-									this.#selectedBanner.set(undefined)
 									fields().reset()
 								},
 							},
@@ -176,16 +163,13 @@ export class FeatureEditor {
 
 	protected readonly outletData = computed<FeatureEditorContext>(() => ({
 		fields: this.fields,
-		cover: this.cover(),
-		banner: this.banner(),
+		cover: this.game.data()?.cover,
+		banner: this.game.data()?.banner,
 		maps: this.game.data()?.maps ?? [],
-		chooseBanner: () => this.chooseBanner(),
-		removeBanner: () => this.removeBanner(),
 		editing: true,
 		busy: this.fields().submitting() || this.deleting(),
 		deleting: this.deleting(),
 		gameName: this.game.data()?.name ?? '',
-		chooseCover: () => this.chooseCover(),
 		changeStatus: value => this.changeStatus(value),
 		deleteGame: () => this.deleteGame(),
 	}))
@@ -234,49 +218,8 @@ export class FeatureEditor {
 		this.fields.status().markAsDirty()
 	}
 
-	protected chooseCover(): void {
-		const dialog = this.#dialogs.open<PickerContext, Game['cover']>(
-			MediaPickerDialog,
-			undefined,
-			{ mode: 'image' },
-			{ ariaLabel: 'Choose a game cover' },
-		)
-
-		void firstValueFrom(dialog.closed$.pipe(take(1), defaultIfEmpty(undefined))).then(image => {
-			if (!image) return
-
-			this.#selectedCover.set(image)
-			this.#model.update(model => ({ ...model, coverId: image.id }))
-			this.fields.coverId().markAsDirty()
-		})
-	}
-
-	protected chooseBanner(): void {
-		this.#dialogs
-			.open<PickerContext, Game['cover']>(
-				MediaPickerDialog,
-				undefined,
-				{ mode: 'image' },
-				{ ariaLabel: 'Choose a game banner' },
-			)
-			.closed$.pipe(take(1))
-			.subscribe(image => {
-				if (!image) return
-
-				this.#selectedBanner.set(image)
-				this.#model.update(model => ({ ...model, bannerId: image.id }))
-				this.fields.bannerId().markAsDirty()
-			})
-	}
-	protected removeBanner(): void {
-		this.#selectedBanner.set(null)
-		this.#model.update(model => ({ ...model, bannerId: '' }))
-		this.fields.bannerId().markAsDirty()
-	}
 	protected discard(): void {
 		this.#model.set(createGameFormModel(this.game.data()))
-		this.#selectedCover.set(null)
-		this.#selectedBanner.set(undefined)
 		this.fields().reset()
 		this.#update.reset()
 	}

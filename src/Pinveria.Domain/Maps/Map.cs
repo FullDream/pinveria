@@ -1,3 +1,4 @@
+using Pinveria.Domain.Media;
 using Pinveria.Domain.Result;
 using Pinveria.Domain.ValueObjects;
 
@@ -23,6 +24,12 @@ public sealed class Map
 	public IReadOnlyCollection<MapStyle> Styles => styles.AsReadOnly();
 	public Guid? DefaultStyleId { get; private set; }
 	public PublicationStatus Status { get; private set; }
+	public Guid? StylesFolderId { get; private set; }
+	public MediaFolder? StylesFolder { get; private set; }
+	public Guid? CategoriesFolderId { get; private set; }
+	public MediaFolder? CategoriesFolder { get; private set; }
+	public Guid? MarkersFolderId { get; private set; }
+	public MediaFolder? MarkersFolder { get; private set; }
 
 	public static string NormalizeName(string name) => name.Trim().ToUpperInvariant();
 
@@ -182,7 +189,10 @@ public sealed class Map
 		Optional<IReadOnlyList<Guid>?> styleOrder = default,
 		Optional<Slug?> slug = default,
 		Optional<PublicationStatus?> status = default,
-		Optional<string?> description = default)
+		Optional<string?> description = default,
+		Optional<MediaFolder?> stylesFolder = default,
+		Optional<MediaFolder?> categoriesFolder = default,
+		Optional<MediaFolder?> markersFolder = default)
 	{
 		var nextName = name.GetValueOrDefault(Name)?.Trim();
 
@@ -235,8 +245,14 @@ public sealed class Map
 		if (string.IsNullOrEmpty(nextDescription))
 			nextDescription = null;
 
+		var nextStylesFolderId = stylesFolder.IsSpecified ? stylesFolder.Value?.Id : StylesFolderId;
+		var nextCategoriesFolderId = categoriesFolder.IsSpecified ? categoriesFolder.Value?.Id : CategoriesFolderId;
+		var nextMarkersFolderId = markersFolder.IsSpecified ? markersFolder.Value?.Id : MarkersFolderId;
+
 		var changed = nextSlug != Slug || nextName != Name || nextStatus.Value != Status ||
-			nextDescription != Description || defaultStyleId.GetValueOrDefault(DefaultStyleId) != DefaultStyleId;
+			nextDescription != Description || defaultStyleId.GetValueOrDefault(DefaultStyleId) != DefaultStyleId ||
+			nextStylesFolderId != StylesFolderId || nextCategoriesFolderId != CategoriesFolderId ||
+			nextMarkersFolderId != MarkersFolderId;
 
 		if (styleOrder.IsSpecified)
 		{
@@ -259,6 +275,25 @@ public sealed class Map
 		Description = nextDescription;
 		Status = nextStatus.Value;
 		DefaultStyleId = defaultStyleId.GetValueOrDefault(DefaultStyleId);
+
+		if (stylesFolder.IsSpecified)
+		{
+			StylesFolder = stylesFolder.Value;
+			StylesFolderId = stylesFolder.Value?.Id;
+		}
+
+		if (categoriesFolder.IsSpecified)
+		{
+			CategoriesFolder = categoriesFolder.Value;
+			CategoriesFolderId = categoriesFolder.Value?.Id;
+		}
+
+		if (markersFolder.IsSpecified)
+		{
+			MarkersFolder = markersFolder.Value;
+			MarkersFolderId = markersFolder.Value?.Id;
+		}
+
 		UpdatedAt = DateTimeOffset.UtcNow;
 
 		return true;

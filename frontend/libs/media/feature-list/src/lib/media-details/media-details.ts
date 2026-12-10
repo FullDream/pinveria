@@ -5,12 +5,11 @@ import { disabled, form, FormField, FormRoot, maxLength, required } from '@angul
 import { ActivatedRoute, Router, ROUTER_OUTLET_DATA } from '@angular/router'
 import {
 	MediaQueryOptions,
-	type ImageAsset,
 	type MediaAsset,
 	type PaginatedResultOfMediaItem,
 } from '@pinveria/media/data-access'
-import { Button, PendingChanges, Field } from '@pinveria/shared/ui'
-import { getDirtyValues } from '@pinveria/shared/util'
+import { Button, PendingChanges, Field, MediaUpload } from '@pinveria/shared/ui'
+import { getDirtyValues, type LibraryImage } from '@pinveria/shared/util'
 import { BrnDialogService } from '@spartan-ng/brain/dialog'
 import { toast } from '@spartan-ng/brain/sonner'
 import { HlmFieldImports } from '@spartan-ng/helm/field'
@@ -21,7 +20,6 @@ import { injectMutation } from '@tanstack/angular-query'
 import { defaultIfEmpty, finalize, map, Observable, of, shareReplay, take, tap } from 'rxjs'
 import { ConfirmationDialog } from '../confirmation-dialog/confirmation-dialog'
 import { getMediaErrorMessage } from '../get-media-error-message'
-import { MediaPickerDialog } from '@pinveria/shared/ui'
 import { MediaThumbnail } from '../media-thumbnail/media-thumbnail'
 import { MediaDetailsDismiss } from './media-details-dismiss'
 
@@ -49,6 +47,7 @@ type MediaFormModel = {
 		FormRoot,
 		HlmFieldImports,
 		MediaThumbnail,
+		MediaUpload,
 		DatePipe,
 		DecimalPipe,
 		HlmSheetImports,
@@ -91,10 +90,9 @@ export class MediaDetails {
 
 	readonly #model = linkedSignal(() => this.#createFormModel(this.selectedAsset()))
 
-	protected readonly preview = linkedSignal(() => {
-		const asset = this.selectedAsset()
-
-		return asset?.type === 'video' ? asset.preview : null
+	protected readonly preview = linkedSignal<MediaAsset | null, LibraryImage | null>({
+		source: this.selectedAsset,
+		computation: asset => (asset?.type === 'video' ? asset.preview : null),
 	})
 
 	protected readonly mediaForm = form(
@@ -208,23 +206,9 @@ export class MediaDetails {
 		})
 	}
 
-	protected choosePreview(image: ImageAsset | null): void {
+	protected onPreviewChange(image: LibraryImage | null): void {
 		this.preview.set(image)
-		this.#model.update(draft => ({ ...draft, previewAssetId: image?.id ?? null }))
 		this.mediaForm.previewAssetId().markAsDirty()
-	}
-
-	protected chooseCover(): void {
-		const dialog = this.#dialogService.open<{ mode: 'image' }, ImageAsset>(
-			MediaPickerDialog,
-			undefined,
-			{ mode: 'image' },
-			{ ariaLabel: 'Choose a video cover' },
-		)
-
-		dialog.closed$.pipe(take(1), takeUntilDestroyed(this.#destroyRef)).subscribe(image => {
-			if (image) this.choosePreview(image)
-		})
 	}
 
 	#createFormModel(asset: MediaAsset | null): MediaFormModel {

@@ -3,9 +3,9 @@ import { schema, required, pattern, maxLength } from '@angular/forms/signals'
 export type GameForm = {
 	name: string
 	slug: string
-	coverId: string
+	coverId: string | null
 	status: 'draft' | 'published'
-	bannerId: string
+	bannerId: string | null
 	releaseDate: Date | null
 	developer: string
 	description: string
@@ -26,9 +26,9 @@ export function createGameFormModel(game?: GameFormSource): GameForm {
 	return {
 		name: game?.name ?? '',
 		slug: game?.slug ?? '',
-		coverId: game?.cover.id ?? '',
+		coverId: game?.cover.id ?? null,
 		status: game?.status ?? 'draft',
-		bannerId: game?.banner?.id ?? '',
+		bannerId: game?.banner?.id ?? null,
 		releaseDate: game?.releaseDate ? new Date(game.releaseDate + 'T00:00:00') : null,
 		developer: game?.developer ?? '',
 		description: game?.description ?? '',

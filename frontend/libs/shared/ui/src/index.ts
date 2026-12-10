@@ -28,6 +28,9 @@ export { ConfirmationDialog, type Confirmation } from './lib/confirmation-dialog
 export { MediaThumbnail } from './lib/media-thumbnail/media-thumbnail'
 export { ImagePreview } from './lib/image-preview/image-preview'
 export { MediaPickerDialog } from './lib/media-picker-dialog/media-picker-dialog'
+export { FolderPickerDialog } from './lib/folder-picker-dialog/folder-picker-dialog'
+export { MediaUpload, type MediaUploadPreviewContext } from './lib/media-upload/media-upload'
+export { MediaGallery } from './lib/media-gallery/media-gallery'
 export {
 	MEDIA_IMAGE_OPTIMIZATION_ENABLED,
 	mediaImageLoader,

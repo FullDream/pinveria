@@ -1,0 +1,505 @@
+<div class="gap-2 flex flex-col">
+	<input
+		#fileInput
+		type="file"
+		multiple
+		class="hidden"
+		[accept]="accept()"
+		[disabled]="disabled()"
+		(change)="onFileSelected($event)"
+	/>
+	@if (!hasItems()) {
+		<div
+			#dropzone="uiFileDragDrop"
+			uiFileDragDrop
+			[multiple]="true"
+			class="border-input min-h-44 relative flex flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed p-4 transition-colors"
+			dragClass="border-primary/60 bg-accent/50"
+			[maxSize]="maxSize()"
+			[accept]="accept()"
+			[disabled]="disabled()"
+			[(files)]="filesState"
+			(filesAdded)="onFilesAdded($event)"
+		>
+			<div class="px-3 py-2 flex flex-col items-center justify-center text-center">
+				<div
+					class="bg-background mb-2 size-11 rounded-full border shadow-2xs flex shrink-0 items-center justify-center"
+					aria-hidden="true"
+				>
+					<ng-icon name="matUploadRound" class="size-5 opacity-60" />
+				</div>
+				<p class="mb-1 text-sm font-medium">Drop media here</p>
+				<p class="text-muted-foreground text-xs">Max {{ maxSizeFormatted() }}</p>
+				<div class="mt-3.5 gap-2 flex flex-wrap items-center justify-center">
+					<button
+						ui-button
+						type="button"
+						variant="outline"
+						size="sm"
+						icon="matUploadRound"
+						[disabled]="disabled()"
+						(click)="triggerFileInput()"
+					>
+						Upload file
+					</button>
+					<button
+						ui-button
+						type="button"
+						variant="outline"
+						size="sm"
+						icon="matPhotoLibraryRound"
+						[disabled]="disabled()"
+						(click)="pickFromLibrary()"
+					>
+						Choose from library
+					</button>
+				</div>
+			</div>
+		</div>
+	} @else {
+		<div
+			#dropzone="uiFileDragDrop"
+			uiFileDragDrop
+			[multiple]="true"
+			class="gap-2.5 flex items-start rounded-xl transition-colors"
+			dragClass="ring-2 ring-primary/50 bg-accent/30"
+			[maxSize]="maxSize()"
+			[accept]="accept()"
+			[disabled]="disabled()"
+			[(files)]="filesState"
+			(filesAdded)="onFilesAdded($event)"
+		>
+			<div class="min-w-0 flex-1">
+				<hlm-carousel aria-label="Media" #gallery class="w-full">
+					<hlm-carousel-content>
+						@for (slide of slides(); track slide.id) {
+							<hlm-carousel-item>
+								<div class="aspect-video rounded-xl bg-muted relative overflow-hidden border">
+									@if (slide.kind === 'asset') {
+										@if (slide.asset.type === 'image') {
+											<ui-media-thumbnail
+												class="size-full"
+												[image]="slide.asset"
+												[fit]="fit()"
+												[blurredBackdrop]="fit() === 'contain'"
+												sizes="360px"
+											/>
+										} @else {
+											@if (slide.asset.preview; as videoPreview) {
+												<ui-media-thumbnail
+													class="size-full"
+													[image]="videoPreview"
+													[fit]="fit()"
+													[blurredBackdrop]="fit() === 'contain'"
+													sizes="360px"
+												/>
+											} @else {
+												<video
+													[src]="slide.asset.url"
+													muted
+													preload="metadata"
+													playsinline
+													class="size-full pointer-events-none"
+													[class]="fit() === 'cover' ? 'object-cover' : 'object-contain'"
+												></video>
+											}
+											<span
+												class="bottom-2.5 left-2.5 bg-background/85 gap-1 rounded-md px-2 py-0.5 text-xs font-medium shadow-xs backdrop-blur-xs pointer-events-none absolute z-10 flex items-center"
+											>
+												<ng-icon name="matMovieRound" class="size-3.5" aria-hidden="true" />
+												Video
+											</span>
+										}
+										<button
+											ui-button
+											type="button"
+											variant="secondary"
+											size="icon-sm"
+											icon="matCloseRound"
+											class="top-2.5 right-2.5 bg-background/85 hover:bg-background shadow-xs backdrop-blur-xs absolute z-10"
+											[attr.aria-label]="'Remove ' + slide.asset.name"
+											hlmTooltip="Remove"
+											[disabled]="disabled()"
+											(click)="detach(slide.asset.id)"
+										></button>
+									} @else {
+										@if (slide.upload.isImage && slide.upload.previewUrl) {
+											@if (fit() === 'contain') {
+												<img
+													[src]="slide.upload.previewUrl"
+													alt=""
+													aria-hidden="true"
+													class="inset-0 size-full scale-110 object-cover opacity-55 blur-xl pointer-events-none select-none absolute"
+												/>
+												<img
+													[src]="slide.upload.previewUrl"
+													[alt]="slide.upload.file.name"
+													class="inset-0 size-full object-contain pointer-events-none absolute"
+												/>
+											} @else {
+												<img
+													[src]="slide.upload.previewUrl"
+													[alt]="slide.upload.file.name"
+													class="inset-0 size-full object-cover pointer-events-none absolute"
+												/>
+											}
+										} @else if (slide.upload.isVideo && slide.upload.previewUrl) {
+											<video
+												[src]="slide.upload.previewUrl"
+												muted
+												preload="metadata"
+												playsinline
+												class="inset-0 size-full pointer-events-none absolute"
+												[class]="fit() === 'cover' ? 'object-cover' : 'object-contain'"
+											></video>
+										}
+										<div
+											class="inset-0 bg-background/70 p-4 backdrop-blur-xs absolute z-10 flex flex-col items-center justify-center text-center"
+											role="status"
+											aria-live="polite"
+										>
+											<p class="max-w-full px-8 truncate text-xs font-medium">
+												{{ slide.upload.file.name }}
+											</p>
+											<p class="mt-1 text-xs text-muted-foreground tabular-nums">
+												@if (slide.upload.status === 'processing') {
+													Processing media…
+												} @else if (slide.upload.progress !== null) {
+													Uploading {{ slide.upload.progress }}%
+												} @else {
+													Uploading…
+												}
+											</p>
+											<div class="mt-2.5 w-full max-w-48">
+												<hlm-progress class="h-1.5" [value]="slide.upload.progress ?? 100">
+													<hlm-progress-indicator />
+												</hlm-progress>
+											</div>
+										</div>
+										<button
+											ui-button
+											type="button"
+											variant="secondary"
+											size="icon-sm"
+											icon="matCloseRound"
+											class="top-2.5 right-2.5 bg-background/85 hover:bg-background shadow-xs backdrop-blur-xs absolute z-20"
+											[attr.aria-label]="'Cancel upload ' + slide.upload.file.name"
+											hlmTooltip="Cancel upload"
+											(click)="cancelUpload(slide.upload.id)"
+										></button>
+									}
+								</div>
+							</hlm-carousel-item>
+						}
+					</hlm-carousel-content>
+					@if (slides().length > 1) {
+						<div class="mt-2 gap-2 flex items-center justify-center">
+							<button
+								ui-button
+								type="button"
+								variant="outline"
+								size="sm"
+								[disabled]="!gallery.canScrollPrev()"
+								(click)="gallery.scrollPrev()"
+							>
+								Previous
+							</button>
+							<span class="text-xs text-muted-foreground tabular-nums">
+								{{ currentSlideNumber(gallery.currentSlide(), slides().length) }} /
+								{{ slides().length }}
+							</span>
+							<button
+								ui-button
+								type="button"
+								variant="outline"
+								size="sm"
+								[disabled]="!gallery.canScrollNext()"
+								(click)="gallery.scrollNext()"
+							>
+								Next
+							</button>
+						</div>
+					}
+				</hlm-carousel>
+			</div>
+			<div class="gap-1.5 flex shrink-0 flex-col">
+				<button
+					ui-button
+					type="button"
+					variant="outline"
+					size="icon-sm"
+					icon="matUploadRound"
+					aria-label="Upload from device"
+					hlmTooltip="Upload from device"
+					[disabled]="disabled()"
+					(click)="triggerFileInput()"
+				></button>
+				<button
+					ui-button
+					type="button"
+					variant="outline"
+					size="icon-sm"
+					icon="matPhotoLibraryRound"
+					aria-label="Choose from library"
+					hlmTooltip="Choose from library"
+					[disabled]="disabled()"
+					(click)="pickFromLibrary()"
+				></button>
+				<button
+					ui-button
+					type="button"
+					variant="outline"
+					size="icon-sm"
+					icon="matEditRound"
+					aria-label="Edit media"
+					hlmTooltip="Edit media"
+					[disabled]="disabled()"
+					(click)="openEditor(editorModalTemplate)"
+				></button>
+			</div>
+		</div>
+	}
+	@if (errorMessages().length > 0) {
+		<div class="gap-1 flex flex-col" role="alert">
+			@for (err of errorMessages(); track err) {
+				<span class="text-destructive gap-1 text-xs flex items-center">
+					<ng-icon name="matErrorRound" class="size-3.5 shrink-0" aria-hidden="true" />
+					{{ err }}
+				</span>
+			}
+		</div>
+	}
+</div>
+
+<ng-template #editorBodyTemplate>
+	<div class="p-5 gap-4 flex min-h-0 flex-1 flex-col overflow-hidden">
+		<div class="gap-4 flex shrink-0 items-start justify-between">
+			<div>
+				<h2 class="text-lg font-semibold">Edit media</h2>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Add, remove, or drag items to reorder attached media.
+				</p>
+			</div>
+			<button
+				ui-button
+				type="button"
+				variant="ghost"
+				size="icon-sm"
+				icon="matCloseRound"
+				aria-label="Close media editor"
+				hlmTooltip="Close"
+				(click)="closeEditor()"
+			></button>
+		</div>
+
+		<div
+			#editorDropzone="uiFileDragDrop"
+			uiFileDragDrop
+			[multiple]="true"
+			class="border-input rounded-xl p-3.5 shrink-0 border border-dashed text-center transition-colors"
+			dragClass="border-primary/60 bg-accent/50"
+			[maxSize]="maxSize()"
+			[accept]="accept()"
+			[disabled]="disabled()"
+			[(files)]="editorFilesState"
+			(filesAdded)="onFilesAdded($event)"
+		>
+			<p class="text-sm font-medium">Drop media here to add more</p>
+			<div class="mt-2.5 gap-2 flex flex-wrap items-center justify-center">
+				<button
+					ui-button
+					type="button"
+					variant="outline"
+					size="sm"
+					icon="matUploadRound"
+					[disabled]="disabled()"
+					(click)="triggerFileInput()"
+				>
+					Upload file
+				</button>
+				<button
+					ui-button
+					type="button"
+					variant="outline"
+					size="sm"
+					icon="matPhotoLibraryRound"
+					[disabled]="disabled()"
+					(click)="pickFromLibrary()"
+				>
+					Choose from library
+				</button>
+			</div>
+		</div>
+
+		<div #listContainer cdkScrollable class="min-h-0 -mx-1 px-1 flex-1 overflow-y-auto">
+			@if (resolvedAssets().length === 0 && pendingUploads().length === 0) {
+				<p class="py-8 text-sm text-muted-foreground text-center">No media attached.</p>
+			} @else {
+				<div class="gap-2 flex flex-col">
+					@if (resolvedAssets().length > 0) {
+						<div
+							cdkDropList
+							[cdkDropListAutoScrollStep]="10"
+							[cdkDropListData]="resolvedAssets()"
+							[cdkDropListDisabled]="disabled()"
+							class="gallery-attachment-list gap-2 flex flex-col"
+							(cdkDropListDropped)="onDropSort($event)"
+						>
+							@for (asset of resolvedAssets(); track asset.id) {
+								<div
+									cdkDrag
+									cdkDragLockAxis="y"
+									[cdkDragBoundary]="listContainer"
+									cdkDragPreviewContainer="parent"
+									[cdkDragDisabled]="disabled()"
+									(cdkDragStarted)="dragging.set(true)"
+									(cdkDragEnded)="dragging.set(false)"
+									hlmAttachment
+									class="gallery-attachment-card bg-card text-card-foreground w-full flex-nowrap items-center gap-2.5 py-2 pr-2.5 pl-2"
+								>
+									<button
+										ui-button
+										type="button"
+										cdkDragHandle
+										variant="ghost"
+										size="icon-sm"
+										icon="matDragIndicatorRound"
+										class="text-muted-foreground hover:text-foreground shrink-0 cursor-grab touch-none active:cursor-grabbing"
+										[disabled]="disabled()"
+										[attr.aria-label]="'Drag to reorder ' + asset.name"
+										hlmTooltip="Drag to reorder"
+										[tooltipDisabled]="dragging()"
+									></button>
+									<div
+										hlmAttachmentMedia
+										[variant]="
+											asset.type === 'image' || (asset.type === 'video' && asset.preview)
+												? 'image'
+												: 'icon'
+										"
+									>
+										@if (asset.type === 'image') {
+											<ui-media-thumbnail class="size-full" [image]="asset" sizes="64px" />
+										} @else if (asset.preview) {
+											<ui-media-thumbnail
+												class="size-full"
+												[image]="asset.preview"
+												sizes="64px"
+											/>
+										} @else {
+											<ng-icon name="matMovieRound" class="size-5" aria-hidden="true" />
+										}
+									</div>
+									<div hlmAttachmentContent class="min-w-0 flex-1">
+										@if (dragging()) {
+											<span hlmAttachmentTitle class="max-w-full truncate">{{ asset.name }}</span>
+										} @else {
+											<span
+												hlmAttachmentTitle
+												class="max-w-full truncate"
+												[hlmTooltip]="asset.name"
+												uiTooltipOnOverflow
+											>
+												{{ asset.name }}
+											</span>
+										}
+										<span hlmAttachmentDescription>
+											@if (asset.type === 'image') {
+												{{ formatSize(asset.byteLength) }} ·
+												{{ formatSubtype(asset.contentType) }}
+											} @else {
+												Video · {{ formatSize(asset.byteLength) }} ·
+												{{ formatSubtype(asset.contentType) }}
+											}
+										</span>
+									</div>
+									<button
+										ui-button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										icon="matCloseRound"
+										class="shrink-0"
+										[attr.aria-label]="'Remove ' + asset.name"
+										hlmTooltip="Remove"
+										[tooltipDisabled]="dragging()"
+										[disabled]="disabled()"
+										(click)="detach(asset.id)"
+									></button>
+								</div>
+							}
+						</div>
+					}
+
+					@for (upload of pendingUploads(); track upload.id) {
+						<div
+							hlmAttachment
+							class="bg-card text-card-foreground w-full flex-nowrap items-center gap-2.5 py-2 pr-2.5 pl-3"
+						>
+							<div
+								hlmAttachmentMedia
+								[variant]="upload.isImage && upload.previewUrl ? 'image' : 'icon'"
+							>
+								@if (upload.isImage && upload.previewUrl) {
+									<img
+										[src]="upload.previewUrl"
+										[alt]="upload.file.name"
+										class="size-full object-cover"
+									/>
+								} @else {
+									<ng-icon name="matMovieRound" class="size-5" aria-hidden="true" />
+								}
+							</div>
+							<div hlmAttachmentContent class="min-w-0 flex-1">
+								<span hlmAttachmentTitle class="max-w-full truncate">{{ upload.file.name }}</span>
+								<span hlmAttachmentDescription class="tabular-nums" role="status" aria-live="polite">
+									@if (upload.status === 'processing') {
+										Processing…
+									} @else if (upload.progress !== null) {
+										Uploading {{ upload.progress }}%
+									} @else {
+										Uploading…
+									}
+								</span>
+								<hlm-progress class="mt-1 h-1" [value]="upload.progress ?? 100">
+									<hlm-progress-indicator />
+								</hlm-progress>
+							</div>
+							<button
+								ui-button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								icon="matCloseRound"
+								class="shrink-0"
+								[attr.aria-label]="'Cancel upload ' + upload.file.name"
+								hlmTooltip="Cancel upload"
+								(click)="cancelUpload(upload.id)"
+							></button>
+						</div>
+					}
+				</div>
+			}
+		</div>
+
+		<div class="pt-3 flex shrink-0 justify-end border-t">
+			<button ui-button type="button" (click)="closeEditor()">Done</button>
+		</div>
+	</div>
+</ng-template>
+
+<ng-template #editorModalTemplate>
+	<div
+		class="bg-popover text-popover-foreground ring-foreground/5 flex max-h-[85dvh] w-[min(36rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-4xl ring-1"
+	>
+		<ng-container [ngTemplateOutlet]="editorBodyTemplate" />
+	</div>
+</ng-template>
+
+@if (narrow() && editorOpen()) {
+	<hlm-drawer state="open" aria-label="Edit media" (closed)="editorOpen.set(false)">
+		<hlm-drawer-content *hlmDrawerPortal class="h-[75dvh] max-h-[75dvh] overflow-hidden">
+			<ng-container [ngTemplateOutlet]="editorBodyTemplate" />
+		</hlm-drawer-content>
+	</hlm-drawer>
+}

@@ -22,114 +22,20 @@
 					{{
 						isRepeated()
 							? 'Fill once, then click the map to place copies.'
-							: 'Edit the point and its library photographs.'
+							: 'Edit the point and its library media.'
 					}}
 				</p>
 			</div>
 			<div class="p-4 gap-4 min-h-0 flex flex-1 flex-col overflow-y-auto">
-				@if (attachments().length) {
-					<hlm-carousel aria-label="Marker attachments" #gallery>
-						<hlm-carousel-content>
-							@for (asset of attachments(); track asset.id; let index = $index) {
-								<hlm-carousel-item>
-									@if (asset.type === 'image') {
-										<ui-media-thumbnail
-											class="aspect-video rounded-md block overflow-hidden border"
-											[image]="asset"
-											fit="contain"
-											sizes="360px"
-										/>
-									} @else {
-										<div
-											class="aspect-video bg-muted rounded-md gap-2 flex flex-col items-center justify-center border"
-										>
-											@if (asset.preview) {
-												<ui-media-thumbnail
-													class="h-24 w-40"
-													[image]="asset.preview"
-													fit="contain"
-													sizes="160px"
-												/>
-											}
-											<span>Video: {{ asset.name }}</span>
-										</div>
-									}
-									<div class="gap-1 mt-2 flex flex-wrap items-center">
-										@if (asset.type === 'image') {
-											<button
-												ui-button
-												type="button"
-												variant="ghost"
-												size="sm"
-												[disabled]="fields().submitting()"
-												(click)="reorder(index, -1)"
-											>
-												Earlier
-											</button>
-											<button
-												ui-button
-												type="button"
-												variant="ghost"
-												size="sm"
-												[disabled]="fields().submitting()"
-												(click)="reorder(index, 1)"
-											>
-												Later
-											</button>
-										}
-										<button
-											ui-button
-											type="button"
-											variant="ghost"
-											size="sm"
-											[disabled]="fields().submitting()"
-											(click)="detach(asset.id)"
-										>
-											Detach
-										</button>
-									</div>
-								</hlm-carousel-item>
-							}
-						</hlm-carousel-content>
-						@if (attachments().length > 1) {
-							<div class="mt-2 gap-2 flex items-center justify-center">
-								<button
-									ui-button
-									type="button"
-									variant="outline"
-									size="sm"
-									[disabled]="!gallery.canScrollPrev()"
-									(click)="gallery.scrollPrev()"
-								>
-									Previous
-								</button>
-								<span class="text-xs text-muted-foreground">
-									{{ gallery.currentSlide() + 1 }} / {{ attachments().length }}
-								</span>
-								<button
-									ui-button
-									type="button"
-									variant="outline"
-									size="sm"
-									[disabled]="!gallery.canScrollNext()"
-									(click)="gallery.scrollNext()"
-								>
-									Next
-								</button>
-							</div>
-						}
-					</hlm-carousel>
-				}
-				<button
-					ui-button
-					id="marker-photo"
-					type="button"
-					variant="outline"
-					[disabled]="fields().submitting()"
-					(click)="choosePhoto()"
-				>
-					Add photo
-				</button>
+				<ui-field label="Media">
+					<ui-media-gallery
+						id="marker-media"
+						[formField]="fields.media"
+						[assets]="attachments()"
+						[folderId]="markersFolderId()"
+						(assetsChange)="attachments.set($event)"
+					/>
+				</ui-field>
 				<ui-field label="Name">
 					<input hlmInput id="marker-name" [formField]="fields.name" autocomplete="off" />
 				</ui-field>
@@ -271,6 +177,7 @@
 			icon="matCloseRound"
 			class="top-4 right-4 absolute"
 			aria-label="Close marker editor"
+			hlmTooltip="Close"
 			[disabled]="fields().submitting() || remove.isPending()"
 			(click)="close()"
 		></button>

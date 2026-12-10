@@ -3,10 +3,10 @@ import { HttpErrorResponse, HttpStatusCode, provideHttpClient, withInterceptors,
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core'
 import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router'
 import { getGameQueryKey, gamesListKey, provideGamesBaseUrl } from '@pinveria/games/data-access'
-import { MEDIA_PICKER_SOURCE } from '@pinveria/shared/util'
+import { MEDIA_PICKER_SOURCE, MEDIA_UPLOAD_SOURCE } from '@pinveria/shared/util'
 import { PageTitleStrategy, provideMediaImageOptimization } from '@pinveria/shared/ui'
 import { provideSignalR } from '@pinveria/shared/data-access'
-import { MediaPickerAdapter, provideMediaBaseUrl } from '@pinveria/media/data-access'
+import { MediaPickerAdapter, MediaUploadAdapter, provideMediaBaseUrl } from '@pinveria/media/data-access'
 import { provideBrnDialogDefaultOptions } from '@spartan-ng/brain/dialog'
 import { provideSpartanHlm } from '@spartan-ng/helm/utils'
 import { MutationCache, provideTanStackQuery, QueryClient } from '@tanstack/angular-query'
@@ -31,6 +31,19 @@ const createQueryClient = (): QueryClient =>
 			onSuccess: async (data, variables, onMutateResult, mutation, { client }): Promise<void> => {
 				const [domain, gameId, operation] = mutation.options.mutationKey ?? []
 
+				if (
+					domain === 'media' &&
+					gameId === 'delete' &&
+					typeof variables === 'object' &&
+					variables !== null &&
+					'type' in variables &&
+					(variables as { type?: unknown }).type === 'folder'
+				) {
+					await client.invalidateQueries({ queryKey: ['maps'] })
+
+					return
+				}
+
 				if (domain !== 'maps' || typeof gameId !== 'string') return
 
 				if (!['create', 'update', 'delete', 'add-style', 'delete-style'].includes(String(operation))) return
@@ -48,6 +61,7 @@ export const appConfig: ApplicationConfig = {
 		provideBrowserGlobalErrorListeners(),
 		provideMediaImageOptimization(),
 		{ provide: MEDIA_PICKER_SOURCE, useExisting: MediaPickerAdapter },
+		{ provide: MEDIA_UPLOAD_SOURCE, useExisting: MediaUploadAdapter },
 		provideRouter(APP_ROUTES, withComponentInputBinding()),
 		{ provide: PageTitleStrategy, useClass: AdminTitleStrategy },
 		{ provide: TitleStrategy, useExisting: PageTitleStrategy },

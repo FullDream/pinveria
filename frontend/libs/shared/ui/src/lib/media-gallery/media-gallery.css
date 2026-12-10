@@ -1,0 +1,27 @@
+@reference '#theme.css';
+
+.gallery-attachment-card.cdk-drag-preview {
+	@apply shadow-lg;
+}
+
+.gallery-attachment-card.cdk-drag-placeholder {
+	@apply border-muted-foreground/40 bg-muted/40 border-dashed;
+}
+
+.gallery-attachment-card.cdk-drag-placeholder > * {
+	visibility: hidden;
+}
+
+.gallery-attachment-card.cdk-drag-animating,
+.gallery-attachment-list.cdk-drop-list-dragging
+	.gallery-attachment-card:not(.cdk-drag-placeholder, .cdk-drag-preview) {
+	transition: transform 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.gallery-attachment-card.cdk-drag-animating,
+	.gallery-attachment-list.cdk-drop-list-dragging
+		.gallery-attachment-card:not(.cdk-drag-placeholder, .cdk-drag-preview) {
+		transition: none;
+	}
+}

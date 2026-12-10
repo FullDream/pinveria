@@ -2,6 +2,12 @@
 
 <div class="bg-muted relative aspect-[4/3] overflow-hidden">
 	@if (preview(); as previewUrl) {
+		<img
+			[src]="previewUrl"
+			alt=""
+			aria-hidden="true"
+			class="inset-0 size-full scale-110 object-cover opacity-55 blur-xl pointer-events-none select-none absolute"
+		/>
 		<img [src]="previewUrl" alt="" class="inset-0 absolute h-full w-full object-contain" />
 	} @else {
 		<div class="inset-0 text-muted-foreground absolute flex items-center justify-center">
@@ -30,6 +36,7 @@
 			<div class="gap-2 flex">
 				<button
 					ui-button
+					type="button"
 					size="icon-sm"
 					variant="secondary"
 					icon="matRefreshRound"
@@ -39,6 +46,7 @@
 				></button>
 				<button
 					ui-button
+					type="button"
 					size="icon-sm"
 					variant="secondary"
 					icon="matCloseRound"
@@ -47,6 +55,17 @@
 					(click)="removed.emit()"
 				></button>
 			</div>
+		} @else if (uploadState.status === 'pending') {
+			<button
+				ui-button
+				type="button"
+				size="icon-sm"
+				variant="secondary"
+				icon="matCloseRound"
+				aria-label="Cancel upload"
+				hlmTooltip="Cancel upload"
+				(click)="cancelled.emit()"
+			></button>
 		}
 	</div>
 

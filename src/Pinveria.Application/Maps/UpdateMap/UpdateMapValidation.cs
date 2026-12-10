@@ -10,7 +10,9 @@ public sealed class UpdateMapValidation : AbstractValidator<UpdateMap>
 	{
 		RuleFor(command => command).Must(command =>
 				command.Name.IsSpecified || command.Slug.IsSpecified || command.DefaultStyleId.IsSpecified ||
-				command.StyleOrder.IsSpecified || command.Status.IsSpecified || command.Description.IsSpecified)
+				command.StyleOrder.IsSpecified || command.Status.IsSpecified || command.Description.IsSpecified ||
+				command.StylesFolderId.IsSpecified || command.CategoriesFolderId.IsSpecified ||
+				command.MarkersFolderId.IsSpecified)
 			.WithErrorCode(MapOperationErrors.EmptyPatch.Code).WithMessage(MapOperationErrors.EmptyPatch.Message)
 			.OverridePropertyName(string.Empty);
 

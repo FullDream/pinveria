@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Pinveria.Application.Maps;
+using Pinveria.Domain;
 
 namespace Pinveria.IntegrationTests;
 
@@ -43,6 +44,97 @@ public class UpdateMapTests
 		var persistedGame = await gameRead.Content.ReadFromJsonAsync<JsonElement>();
 
 		Assert.Equal(game.UpdatedAt, persistedGame.GetProperty("updatedAt").GetDateTimeOffset());
+	}
+
+	[Fact]
+	public async Task DefaultMediaFoldersCanBeSetClearedAndResetWhenFolderIsDeleted()
+	{
+		await using var factory = new GameApiFactory("Development");
+
+		await factory.MigrateAsync();
+		await MediaTestData.EnsureMarkerAssetsAsync(factory);
+		var game = await DeleteGameHandlerTests.SeedAsync(factory, "folder-game", PublicationStatus.Published);
+		var map = await MapTestData.EnsureMapAsync(factory, game.Id);
+		using var client = await factory.CreateHttpsClientAsync();
+		var stylesFolder = await MediaFolderTests.CreateAsync(client, "Styles");
+		var categoriesFolder = await MediaFolderTests.CreateAsync(client, "Categories");
+		var markersFolder = await MediaFolderTests.CreateAsync(client, "Markers");
+
+		using var initialRead = await client.GetAsync(MapTestData.PathFor(game.Id, map.Id));
+		var initialMap = await MapTestData.ReadAsync(initialRead);
+
+		Assert.Null(initialMap.StylesFolder);
+		Assert.Null(initialMap.CategoriesFolder);
+		Assert.Null(initialMap.MarkersFolder);
+
+		using var assignedResponse = await client.PatchAsJsonAsync(MapTestData.PathFor(game.Id, map.Id), new
+		{
+			stylesFolderId = stylesFolder.Id,
+			categoriesFolderId = categoriesFolder.Id,
+			markersFolderId = markersFolder.Id
+		});
+
+		Assert.Equal(HttpStatusCode.OK, assignedResponse.StatusCode);
+		var assigned = await MapTestData.ReadAsync(assignedResponse);
+
+		Assert.NotNull(assigned.StylesFolder);
+		Assert.Equal(stylesFolder.Id, assigned.StylesFolder!.Id);
+		Assert.Equal("Styles", assigned.StylesFolder.Name);
+		Assert.NotNull(assigned.CategoriesFolder);
+		Assert.Equal(categoriesFolder.Id, assigned.CategoriesFolder!.Id);
+		Assert.Equal("Categories", assigned.CategoriesFolder.Name);
+		Assert.NotNull(assigned.MarkersFolder);
+		Assert.Equal(markersFolder.Id, assigned.MarkersFolder!.Id);
+		Assert.Equal("Markers", assigned.MarkersFolder.Name);
+
+		using var noOpResponse = await client.PatchAsJsonAsync(MapTestData.PathFor(game.Id, map.Id), new
+		{
+			stylesFolderId = stylesFolder.Id,
+			categoriesFolderId = categoriesFolder.Id,
+			markersFolderId = markersFolder.Id
+		});
+
+		Assert.Equal(HttpStatusCode.OK, noOpResponse.StatusCode);
+		var noOp = await MapTestData.ReadAsync(noOpResponse);
+
+		Assert.Equal(assigned.UpdatedAt, noOp.UpdatedAt);
+
+		using var clearCategoriesResponse = await client.PatchAsJsonAsync(MapTestData.PathFor(game.Id, map.Id), new
+		{
+			categoriesFolderId = (Guid?)null
+		});
+
+		Assert.Equal(HttpStatusCode.OK, clearCategoriesResponse.StatusCode);
+		var clearedCategories = await MapTestData.ReadAsync(clearCategoriesResponse);
+
+		Assert.Equal(stylesFolder.Id, clearedCategories.StylesFolder?.Id);
+		Assert.Null(clearedCategories.CategoriesFolder);
+		Assert.Equal(markersFolder.Id, clearedCategories.MarkersFolder?.Id);
+
+		using var missingFolderResponse = await client.PatchAsJsonAsync(MapTestData.PathFor(game.Id, map.Id), new
+		{
+			stylesFolderId = Guid.CreateVersion7()
+		});
+
+		Assert.Equal(HttpStatusCode.NotFound, missingFolderResponse.StatusCode);
+
+		using var assetAsFolderResponse = await client.PatchAsJsonAsync(MapTestData.PathFor(game.Id, map.Id), new
+		{
+			markersFolderId = MediaTestData.ImageId
+		});
+
+		Assert.Equal(HttpStatusCode.NotFound, assetAsFolderResponse.StatusCode);
+
+		using var deleteStylesFolder = await client.DeleteAsync($"/media/folders/{stylesFolder.Id}");
+
+		Assert.Equal(HttpStatusCode.NoContent, deleteStylesFolder.StatusCode);
+
+		using var afterDeleteRead = await client.GetAsync(MapTestData.PathFor(game.Id, map.Id));
+		var afterDelete = await MapTestData.ReadAsync(afterDeleteRead);
+
+		Assert.Null(afterDelete.StylesFolder);
+		Assert.Null(afterDelete.CategoriesFolder);
+		Assert.Equal(markersFolder.Id, afterDelete.MarkersFolder?.Id);
 	}
 
 	[Theory]
@@ -117,6 +209,9 @@ public class UpdateMapTests
 		var schema = document.GetProperty("components").GetProperty("schemas").GetProperty("UpdateMapRequest");
 
 		Assert.True(schema.GetProperty("properties").TryGetProperty("name", out _));
+		Assert.True(schema.GetProperty("properties").TryGetProperty("stylesFolderId", out _));
+		Assert.True(schema.GetProperty("properties").TryGetProperty("categoriesFolderId", out _));
+		Assert.True(schema.GetProperty("properties").TryGetProperty("markersFolderId", out _));
 		Assert.False(schema.GetProperty("properties").TryGetProperty("width", out _));
 		Assert.False(schema.TryGetProperty("required", out var required) && required.EnumerateArray().Any(value => value.GetString() == "name"));
 	}

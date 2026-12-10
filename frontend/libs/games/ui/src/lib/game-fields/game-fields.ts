@@ -3,7 +3,6 @@ import { booleanAttribute, Component, input, output } from '@angular/core'
 import { FormField, type FieldTree } from '@angular/forms/signals'
 import { NgIcon, provideIcons } from '@ng-icons/core'
 import {
-	matImageRound,
 	matFormatBoldRound,
 	matFormatItalicRound,
 	matLinkRound,
@@ -16,7 +15,7 @@ import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group'
 import { HlmSeparator } from '@spartan-ng/helm/separator'
 import { HlmDatePicker, HlmDatePickerInput } from '@spartan-ng/helm/date-picker'
 import { HlmSkeleton } from '@spartan-ng/helm/skeleton'
-import { Button, MediaThumbnail, Field } from '@pinveria/shared/ui'
+import { Button, Field, MediaUpload } from '@pinveria/shared/ui'
 import { type LibraryImage } from '@pinveria/shared/util'
 import { type GameForm } from './game-form'
 
@@ -35,13 +34,11 @@ import { type GameForm } from './game-form'
 		HlmDatePicker,
 		HlmDatePickerInput,
 		Button,
-		MediaThumbnail,
+		MediaUpload,
 	],
 	templateUrl: './game-fields.html',
-	styleUrl: './game-fields.css',
 	providers: [
 		provideIcons({
-			matImageRound,
 			matFormatBoldRound,
 			matFormatItalicRound,
 			matLinkRound,
@@ -57,14 +54,11 @@ import { type GameForm } from './game-form'
 export class GameFields {
 	readonly fields = input<FieldTree<GameForm>>()
 	readonly skeleton = input(false, { transform: booleanAttribute })
-	readonly cover = input<LibraryImage>()
+	readonly cover = input<LibraryImage | null>()
 	readonly banner = input<LibraryImage | null>()
 	readonly editing = input(false, { transform: booleanAttribute })
 	readonly busy = input(false, { transform: booleanAttribute })
 
-	readonly chooseCover = output<void>()
-	readonly chooseBanner = output<void>()
-	readonly removeBanner = output<void>()
 	readonly statusChange = output<unknown>()
 
 	protected readonly formatReleaseDate = (date: Date): string => formatDate(date, 'dd.MM.yyyy', 'en-US')

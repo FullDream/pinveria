@@ -5,6 +5,7 @@
 >
 	<button
 		ui-button
+		type="button"
 		variant="outline"
 		size="icon"
 		class="sm:w-auto sm:px-3"
@@ -18,6 +19,7 @@
 	</button>
 	<button
 		ui-button
+		type="button"
 		size="icon"
 		class="sm:w-auto sm:px-3"
 		icon="matUploadRound"
@@ -31,9 +33,10 @@
 	<input
 		#fileInput
 		type="file"
+		multiple
 		class="hidden"
-		accept="image/jpeg,image/png,image/webp,image/avif,image/svg+xml,video/mp4,video/webm"
-		(change)="uploadFile($event)"
+		[accept]="mediaAccept"
+		(change)="uploadFiles($event)"
 	/>
 </ng-template>
 
@@ -66,118 +69,146 @@
 	</label>
 </div>
 
-<div class="media-content min-h-0 px-4 pt-1 pb-4 sm:px-6 lg:px-8 flex-1 [scrollbar-gutter:stable] overflow-y-auto">
-	@if (loadError(); as error) {
-		<ui-error-state class="mb-4" icon="matCloudOffRound" [variant]="mediaQuery.data() ? 'compact' : 'default'">
-			<ng-container uiErrorStateHeading>
-				@if (mediaQuery.data()) {
-					Couldn't refresh your library
-				} @else {
-					Couldn't load your library
-				}
-			</ng-container>
-			<ng-container uiErrorStateDescription>
-				{{ mediaQuery.data() ? 'Your loaded files are still shown. ' : '' }}{{ getMediaErrorMessage(error) }}
-			</ng-container>
-
-			<button
-				ui-button
-				variant="outline"
-				icon="matRefreshRound"
-				[loading]="mediaQuery.isFetching() || folderQuery.isFetching()"
-				(click)="retry()"
-			>
-				Retry
-			</button>
-
-			@if (folderId()) {
-				<a ui-button variant="ghost" routerLink="/media">Back to library</a>
-			}
-		</ui-error-state>
-	}
-
-	<div
-		class="media-grid"
-		cdkDropList
-		[cdkDropListConnectedTo]="dropLists().slice()"
-		[cdkDropListSortingDisabled]="true"
-		[cdkDropListHasAnchor]="true"
-		[attr.aria-busy]="mediaQuery.isFetching()"
-		[attr.data-skeleton-rows]="mediaQuery.isPending() && skeletonItemCount() === null ? 2 : null"
-	>
-		@for (upload of uploadMutations(); track upload.submittedAt + ':' + upload.variables.key) {
-			<media-upload-card
-				[upload]="upload"
-				[percent]="uploadProgress()[upload.variables.key] ?? null"
-				(retry)="retryUpload(upload)"
-				(removed)="upload.remove()"
-			/>
-		}
-
-		@if (mediaQuery.isLoading()) {
-			@for (index of skeletonItems(); track index) {
-				<media-card skeleton />
-			}
-		}
-
-		@for (item of mediaQuery.data()?.items ?? []; track item.id) {
-			<media-card
-				cdkDrag
-				cdkDropList
-				[cdkDragData]="item.id"
-				cdkDragPreviewClass="media-drag-preview"
-				[cdkDragDisabled]="busy()"
-				[cdkDragStartDelay]="{ touch: 220, mouse: 80 }"
-				[cdkDropListData]="item.id"
-				[cdkDropListDisabled]="item.type !== 'folder' || busy()"
-				[cdkDropListSortingDisabled]="true"
-				[cdkDropListEnterPredicate]="acceptsDrop"
-				[class.media-folder-target]="item.type === 'folder'"
-				[dropActive]="hoveredFolder() === item.id"
-				(cdkDragStarted)="dragged.set(item.id)"
-				(cdkDragEnded)="endDrag()"
-				(cdkDropListEntered)="hoveredFolder.set(item.id)"
-				(cdkDropListExited)="hoveredFolder.set(null)"
-				(cdkDropListDropped)="dropped($event)"
-				[item]="item"
-				[limit]="limit()"
-				[busy]="busy()"
-				[priority]="$index < 6"
-				[dropAllowed]="item.type === 'folder' && canDrop(item.id)"
-				(opened)="rememberOpener($event)"
-				(renamed)="item.type === 'folder' && openFolderEditor(item)"
-				(moved)="moveItem(item)"
-				(deleted)="removeItem(item)"
-			/>
-		}
-	</div>
-
-	@if (mediaQuery.isPending()) {
-		<span role="status" class="sr-only">Loading your library…</span>
-	}
-
-	@if (
-		mediaQuery.isSuccess() &&
-		!mediaQuery.isPlaceholderData() &&
-		!mediaQuery.data().items.length &&
-		!uploadMutations().length
-	) {
-		<div hlmEmpty class="border">
-			<div hlmEmptyHeader>
-				<div hlmEmptyMedia variant="icon" class="size-16">
-					<ng-icon name="matFolderRound" class="text-[length:--spacing(10)]" aria-hidden="true" />
-				</div>
-				<h2 hlmEmptyTitle>{{ search().trim() ? 'No matches in this folder' : 'This folder is empty' }}</h2>
-				<p hlmEmptyDescription>
-					{{
-						search().trim()
-							? 'Try another name or clear your search.'
-							: 'Upload a file or create a folder to get started.'
-					}}
-				</p>
+<div
+	#contentDropzone="uiFileDragDrop"
+	uiFileDragDrop
+	[multiple]="true"
+	[accept]="mediaAccept"
+	[maxSize]="maxFileBytes"
+	[(files)]="dropzoneState"
+	(filesAdded)="onDroppedFiles($event)"
+	class="media-content min-h-0 px-4 pt-1 pb-4 sm:px-6 lg:px-8 relative flex flex-1 flex-col [scrollbar-gutter:stable] overflow-y-auto"
+>
+	@if (externalDragging()) {
+		<div
+			class="rounded-xl border-primary bg-primary/5 p-6 text-center pointer-events-none flex min-h-72 flex-1 flex-col items-center justify-center border-2 border-dashed"
+			role="status"
+			aria-live="polite"
+		>
+			<div class="mb-3 size-12 bg-background text-primary flex items-center justify-center rounded-full border">
+				<ng-icon name="matUploadRound" class="text-xl" aria-hidden="true" />
 			</div>
+			<p class="text-base font-semibold">Drop files to upload to this folder</p>
+			<p class="mt-1 text-sm text-muted-foreground">
+				Release to start uploading into {{ currentFolder()?.name ?? 'Library root' }}
+			</p>
 		</div>
 	}
+
+	<div [class.hidden]="externalDragging()">
+		@if (loadError(); as error) {
+			<ui-error-state class="mb-4" icon="matCloudOffRound" [variant]="mediaQuery.data() ? 'compact' : 'default'">
+				<ng-container uiErrorStateHeading>
+					@if (mediaQuery.data()) {
+						Couldn't refresh your library
+					} @else {
+						Couldn't load your library
+					}
+				</ng-container>
+				<ng-container uiErrorStateDescription>
+					{{ mediaQuery.data() ? 'Your loaded files are still shown. ' : '' }}{{ getMediaErrorMessage(error) }}
+				</ng-container>
+
+				<button
+					ui-button
+					variant="outline"
+					icon="matRefreshRound"
+					[loading]="mediaQuery.isFetching() || folderQuery.isFetching()"
+					(click)="retry()"
+				>
+					Retry
+				</button>
+
+				@if (folderId()) {
+					<a ui-button variant="ghost" routerLink="/media">Back to library</a>
+				}
+			</ui-error-state>
+		}
+
+		<div
+			class="media-grid"
+			cdkDropList
+			[cdkDropListConnectedTo]="dropLists().slice()"
+			[cdkDropListSortingDisabled]="true"
+			[cdkDropListHasAnchor]="true"
+			[attr.aria-busy]="mediaQuery.isFetching()"
+			[attr.data-skeleton-rows]="mediaQuery.isPending() && skeletonItemCount() === null ? 2 : null"
+		>
+			@for (upload of uploadMutations(); track upload.submittedAt + ':' + upload.variables.key) {
+				<media-upload-card
+					[upload]="upload"
+					[percent]="uploadProgress()[upload.variables.key] ?? null"
+					(retry)="retryUpload(upload)"
+					(removed)="upload.remove()"
+					(cancelled)="cancelUpload(upload)"
+				/>
+			}
+
+			@if (mediaQuery.isLoading()) {
+				@for (index of skeletonItems(); track index) {
+					<media-card skeleton />
+				}
+			}
+
+			@for (item of mediaQuery.data()?.items ?? []; track item.id) {
+				<media-card
+					cdkDrag
+					cdkDropList
+					[cdkDragData]="item.id"
+					cdkDragPreviewClass="media-drag-preview"
+					[cdkDragDisabled]="busy()"
+					[cdkDragStartDelay]="{ touch: 220, mouse: 80 }"
+					[cdkDropListData]="item.id"
+					[cdkDropListDisabled]="item.type !== 'folder' || busy()"
+					[cdkDropListSortingDisabled]="true"
+					[cdkDropListEnterPredicate]="acceptsDrop"
+					[class.media-folder-target]="item.type === 'folder'"
+					[dropActive]="hoveredFolder() === item.id"
+					(cdkDragStarted)="dragged.set(item.id)"
+					(cdkDragEnded)="endDrag()"
+					(cdkDropListEntered)="hoveredFolder.set(item.id)"
+					(cdkDropListExited)="hoveredFolder.set(null)"
+					(cdkDropListDropped)="dropped($event)"
+					[item]="item"
+					[limit]="limit()"
+					[busy]="busy()"
+					[priority]="$index < 6"
+					[dropAllowed]="item.type === 'folder' && canDrop(item.id)"
+					(opened)="rememberOpener($event)"
+					(renamed)="item.type === 'folder' && openFolderEditor(item)"
+					(moved)="moveItem(item)"
+					(deleted)="removeItem(item)"
+				/>
+			}
+		</div>
+
+		@if (mediaQuery.isPending()) {
+			<span role="status" class="sr-only">Loading your library…</span>
+		}
+
+		@if (
+			mediaQuery.isSuccess() &&
+			!mediaQuery.isPlaceholderData() &&
+			!mediaQuery.data().items.length &&
+			!uploadMutations().length
+		) {
+			<div hlmEmpty class="border">
+				<div hlmEmptyHeader>
+					<div hlmEmptyMedia variant="icon" class="size-16">
+						<ng-icon name="matFolderRound" class="text-[length:--spacing(10)]" aria-hidden="true" />
+					</div>
+					<h2 hlmEmptyTitle>{{ search().trim() ? 'No matches in this folder' : 'This folder is empty' }}</h2>
+					<p hlmEmptyDescription>
+						{{
+							search().trim()
+								? 'Try another name or clear your search.'
+								: 'Upload a file or create a folder to get started.'
+						}}
+					</p>
+				</div>
+			</div>
+		}
+	</div>
 </div>
 
 @if (mediaQuery.data(); as data) {
@@ -193,6 +224,22 @@
 		totalItemsLabel="items"
 	/>
 }
+
+<ng-template #deleteFolderDialog let-folderName="folderName" let-close="close">
+	<hlm-alert-dialog-content>
+		<hlm-alert-dialog-header>
+			<h2 hlmAlertDialogTitle>Delete folder?</h2>
+			<p hlmAlertDialogDescription>
+				“{{ folderName }}” will be permanently deleted. Nonempty folders cannot be deleted. Any maps using this
+				folder as a default upload folder will be reset to the library root.
+			</p>
+		</hlm-alert-dialog-header>
+		<hlm-alert-dialog-footer>
+			<button hlmAlertDialogCancel type="button" (click)="close(false)">Cancel</button>
+			<button hlmAlertDialogAction variant="destructive" type="button" (click)="close(true)">Delete</button>
+		</hlm-alert-dialog-footer>
+	</hlm-alert-dialog-content>
+</ng-template>
 
 <router-outlet
 	name="details"

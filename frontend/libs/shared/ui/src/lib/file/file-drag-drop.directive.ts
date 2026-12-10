@@ -1,4 +1,4 @@
-import { computed, Directive, input, model, type OnInit, output, signal } from '@angular/core'
+import { computed, Directive, input, model, type OnDestroy, type OnInit, output, signal } from '@angular/core'
 import { hlm } from '@spartan-ng/helm/utils'
 import type { ClassValue } from 'clsx'
 
@@ -23,7 +23,8 @@ export type FileUploadState = {
 }
 
 @Directive({
-	selector: '[uiFileDragDrop], [simFileDragDrop]',
+	selector: '[uiFileDragDrop]',
+	exportAs: 'uiFileDragDrop',
 	host: {
 		'[class]': 'hostClass()',
 		'(dragover)': 'onDragOver($event)',
@@ -31,7 +32,7 @@ export type FileUploadState = {
 		'(drop)': 'onDrop($event)',
 	},
 })
-export class FileDragDropDirective implements OnInit {
+export class FileDragDropDirective implements OnInit, OnDestroy {
 	readonly maxFiles = input(Infinity)
 	readonly maxSize = input(Infinity)
 	readonly maxTotalSize = input(Infinity)
@@ -77,6 +78,10 @@ export class FileDragDropDirective implements OnInit {
 		}))
 	}
 
+	ngOnDestroy(): void {
+		this.#revokePreviews(this.files().files)
+	}
+
 	addFiles(newFiles: FileList | File[]): void {
 		if (!newFiles || newFiles.length === 0) {
 			return
@@ -84,10 +89,6 @@ export class FileDragDropDirective implements OnInit {
 
 		const newFilesArray = Array.from(newFiles)
 		const errors: string[] = []
-
-		if (!this.multiple()) {
-			this.clearFiles()
-		}
 
 		if (
 			this.multiple() &&
@@ -103,7 +104,9 @@ export class FileDragDropDirective implements OnInit {
 			return
 		}
 
-		let currentTotalSize = this.files().files.reduce((acc, file) => acc + file.file.size, 0)
+		let currentTotalSize = this.multiple()
+			? this.files().files.reduce((acc, file) => acc + file.file.size, 0)
+			: 0
 		const validFiles: FileWithPreview[] = []
 		let totalSizeErrorAdded = false
 
@@ -155,13 +158,17 @@ export class FileDragDropDirective implements OnInit {
 			this.filesAdded.emit(validFiles)
 
 			this.files.update(prev => {
-				const newFiles = !this.multiple() ? validFiles : [...prev.files, ...validFiles]
+				if (!this.multiple()) {
+					this.#revokePreviews(prev.files)
+				}
 
-				this.filesChanged.emit(newFiles)
+				const nextFiles = !this.multiple() ? validFiles : [...prev.files, ...validFiles]
+
+				this.filesChanged.emit(nextFiles)
 
 				return {
 					...prev,
-					files: newFiles,
+					files: nextFiles,
 					errors,
 				}
 			})
@@ -170,7 +177,6 @@ export class FileDragDropDirective implements OnInit {
 				...prev,
 				errors,
 			}))
-			this.filesChanged.emit(this.files().files)
 		}
 	}
 
@@ -183,22 +189,25 @@ export class FileDragDropDirective implements OnInit {
 			const acceptedTypes = this.accept()
 				.split(',')
 				.map(type => type.trim())
+				.filter(Boolean)
 
-			const fileType = file.type
-			const fileExtension = `.${file.name.split('.').pop()}`
+			const fileType = file.type.toLowerCase()
+			const fileExtension = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`
 
 			const isAccepted = acceptedTypes.some(type => {
-				if (type.startsWith('.')) {
-					return fileExtension.toLowerCase() === type.toLowerCase()
+				const normalized = type.toLowerCase()
+
+				if (normalized.startsWith('.')) {
+					return fileExtension === normalized
 				}
 
-				if (type.endsWith('/*')) {
-					const baseType = type.split('/')[0]
+				if (normalized.endsWith('/*')) {
+					const baseType = normalized.split('/')[0]
 
 					return fileType.startsWith(`${baseType}/`)
 				}
 
-				return fileType === type
+				return fileType === normalized
 			})
 
 			if (!isAccepted) {
@@ -211,12 +220,7 @@ export class FileDragDropDirective implements OnInit {
 
 	clearFiles(): void {
 		this.files.update(prev => {
-			// Clean up object URLs
-			prev.files.forEach(file => {
-				if (file.preview && file.file instanceof File && file.file.type.startsWith('image/')) {
-					URL.revokeObjectURL(file.preview)
-				}
-			})
+			this.#revokePreviews(prev.files)
 
 			const newState = {
 				...prev,
@@ -234,12 +238,8 @@ export class FileDragDropDirective implements OnInit {
 		this.files.update(prev => {
 			const fileToRemove = prev.files.find(file => file.id === id)
 
-			if (
-				fileToRemove?.preview &&
-				fileToRemove.file instanceof File &&
-				fileToRemove.file.type.startsWith('image/')
-			) {
-				URL.revokeObjectURL(fileToRemove.preview)
+			if (fileToRemove) {
+				this.#revokePreviews([fileToRemove])
 			}
 
 			const newFiles = prev.files.filter(file => file.id !== id)
@@ -255,36 +255,49 @@ export class FileDragDropDirective implements OnInit {
 	}
 
 	protected onDragOver(event: DragEvent): void {
-		if (this.disabled()) {
+		if (this.disabled() || !this.#hasExternalFiles(event)) {
 			return
 		}
 
 		event.preventDefault()
 		event.stopPropagation()
-		this.#isDragging.set(true)
+
+		if (!this.#isDragging()) {
+			this.#isDragging.set(true)
+			this.files.update(prev => ({ ...prev, isDragging: true }))
+		}
 	}
 
 	protected onDragLeave(event: DragEvent): void {
-		if (this.disabled()) {
+		if (this.disabled() || !this.#hasExternalFiles(event)) {
 			return
 		}
 
 		event.preventDefault()
 		event.stopPropagation()
+
+		const currentTarget = event.currentTarget as HTMLElement | null
+		const relatedTarget = event.relatedTarget as Node | null
+
+		if (currentTarget && relatedTarget && currentTarget.contains(relatedTarget)) {
+			return
+		}
+
 		this.#isDragging.set(false)
+		this.files.update(prev => ({ ...prev, isDragging: false }))
 	}
 
 	protected onDrop(event: DragEvent): void {
-		if (this.disabled()) {
+		if (this.disabled() || !this.#hasExternalFiles(event)) {
 			return
 		}
 
 		event.preventDefault()
 		event.stopPropagation()
 		this.#isDragging.set(false)
+		this.files.update(prev => ({ ...prev, isDragging: false }))
 
 		if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
-			// In single file mode, only use the first file
 			if (this.multiple()) {
 				this.addFiles(event.dataTransfer.files)
 			} else {
@@ -293,6 +306,20 @@ export class FileDragDropDirective implements OnInit {
 				this.addFiles([file])
 			}
 		}
+	}
+
+	#hasExternalFiles(event: DragEvent): boolean {
+		const types = event.dataTransfer?.types
+
+		return !!types && Array.from(types).includes('Files')
+	}
+
+	#revokePreviews(items: FileWithPreview[]): void {
+		items.forEach(item => {
+			if (item.preview && item.file instanceof File && item.preview.startsWith('blob:')) {
+				URL.revokeObjectURL(item.preview)
+			}
+		})
 	}
 }
 
@@ -306,7 +333,7 @@ export const formatBytes = (bytes: number, decimals = 2): string => {
 	const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB']
 	const i = Math.floor(Math.log(bytes) / Math.log(k))
 
-	return Number.parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + sizes[i]
+	return Number.parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i]
 }
 
 export const generateUniqueId = (file: File | FileMetadata): string => {
@@ -319,7 +346,11 @@ export const generateUniqueId = (file: File | FileMetadata): string => {
 
 export const createPreview = (file: File | FileMetadata): string | undefined => {
 	if (file instanceof File) {
-		return URL.createObjectURL(file)
+		if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+			return URL.createObjectURL(file)
+		}
+
+		return undefined
 	}
 
 	return file.url

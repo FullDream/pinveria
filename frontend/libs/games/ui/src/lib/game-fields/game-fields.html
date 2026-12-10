@@ -95,10 +95,10 @@
 				<div hlmInputGroup>
 					<div hlmInputGroupAddon align="block-start" class="border-b" aria-label="Description tools">
 						<hlm-toggle-group type="multiple" size="sm" disabled aria-label="Text formatting">
-							<button hlmToggleGroupItem value="bold" aria-label="Bold">
+							<button type="button" hlmToggleGroupItem value="bold" aria-label="Bold">
 								<ng-icon name="matFormatBoldRound" aria-hidden="true" />
 							</button>
-							<button hlmToggleGroupItem value="italic" aria-label="Italic">
+							<button type="button" hlmToggleGroupItem value="italic" aria-label="Italic">
 								<ng-icon name="matFormatItalicRound" aria-hidden="true" />
 							</button>
 							<button
@@ -111,7 +111,7 @@
 								aria-label="Add link"
 							></button>
 							<hlm-separator orientation="vertical" class="mx-2 h-4 data-vertical:self-center" />
-							<button hlmToggleGroupItem value="bulleted-list" aria-label="Bulleted list">
+							<button type="button" hlmToggleGroupItem value="bulleted-list" aria-label="Bulleted list">
 								<ng-icon name="matFormatListBulletedRound" aria-hidden="true" />
 							</button>
 						</hlm-toggle-group>
@@ -175,77 +175,22 @@
 			}
 		</div>
 		<div class="min-w-0 gap-6 flex flex-col">
-			<ui-field label="Cover image">
-				<input type="hidden" [formField]="formFields.coverId" />
-				<div class="gap-4 border-border p-4 flex flex-wrap items-center rounded-[.65rem] border">
-					@if (cover(); as image) {
-						<ui-media-thumbnail fit="cover" class="game-cover-preview" [image]="image" sizes="120px" />
-					} @else {
-						<div
-							class="game-cover-preview bg-muted/40 text-muted-foreground flex items-center justify-center border border-dashed"
-						>
-							<ng-icon name="matImageRound" size="36" aria-hidden="true" />
-						</div>
-					}
-					<div class="min-w-0">
-						<p class="text-sm font-medium">Choose cover image</p>
-						<p class="mt-1 text-xs text-muted-foreground">Select from your media library.</p>
-						<p class="mt-1 text-xs text-muted-foreground">Square images work best.</p>
-						<button
-							ui-button
-							id="game-cover"
-							type="button"
-							variant="outline"
-							class="mt-4"
-							[attr.aria-label]="cover() ? 'Change cover image' : 'Choose cover image'"
-							[disabled]="busy()"
-							(click)="chooseCover.emit()"
-						>
-							{{ cover() ? 'Change image' : 'Choose image' }}
-						</button>
-					</div>
-				</div>
+			<ui-field label="Cover image" description="Square images work best.">
+				<ui-media-upload
+					id="game-cover"
+					aspectClass="min-h-56"
+					[formField]="formFields.coverId"
+					[asset]="cover() ?? null"
+				/>
 			</ui-field>
 			<ui-field label="Banner image" description="A wide image for the game header. Optional.">
-				<input type="hidden" [formField]="formFields.bannerId" />
-				@if (banner(); as image) {
-					<ui-media-thumbnail
-						fit="cover"
-						class="rounded-lg aspect-3/1 w-full overflow-hidden"
-						[image]="image"
-						sizes="(min-width: 768px) 480px, 100vw"
-						priority
-					/>
-				} @else {
-					<div
-						class="rounded-lg bg-muted text-muted-foreground flex aspect-3/1 w-full items-center justify-center border border-dashed"
-					>
-						<ng-icon name="matImageRound" size="32" aria-hidden="true" />
-					</div>
-				}
-				<div class="gap-2 flex">
-					<button
-						ui-button
-						id="game-banner"
-						type="button"
-						variant="outline"
-						[disabled]="busy()"
-						(click)="chooseBanner.emit()"
-					>
-						{{ banner() ? 'Change image' : 'Choose image' }}
-					</button>
-					@if (banner()) {
-						<button
-							ui-button
-							type="button"
-							variant="ghost"
-							[disabled]="busy()"
-							(click)="removeBanner.emit()"
-						>
-							Remove banner
-						</button>
-					}
-				</div>
+				<ui-media-upload
+					id="game-banner"
+					aspectClass="aspect-3/1 min-h-44"
+					sizes="(min-width: 768px) 480px, 100vw"
+					[formField]="formFields.bannerId"
+					[asset]="banner() ?? null"
+				/>
 			</ui-field>
 		</div>
 	</div>

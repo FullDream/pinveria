@@ -1,6 +1,5 @@
 import { CategoryIcon } from '@pinveria/maps/ui'
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core'
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { Component, computed, inject, signal } from '@angular/core'
 import { disabled, form, FormField, FormRoot, maxLength, pattern, required } from '@angular/forms/signals'
 import {
 	CategoriesQueryOptions,
@@ -8,36 +7,24 @@ import {
 	type CategoryGroup,
 	getCategoryErrorMessage,
 } from '@pinveria/maps/data-access'
-import { Button, ColorPicker, MediaPickerDialog, MediaThumbnail, Field } from '@pinveria/shared/ui'
-import { getDirtyValues, type LibraryImage, type PickerContext } from '@pinveria/shared/util'
-import { BrnDialogRef, BrnDialogService, injectBrnDialogContext } from '@spartan-ng/brain/dialog'
+import { Button, ColorPicker, MediaThumbnail, MediaUpload, Field } from '@pinveria/shared/ui'
+import { getDirtyValues, type LibraryImage } from '@pinveria/shared/util'
+import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog'
 import { HlmBadge } from '@spartan-ng/helm/badge'
 import { HlmFieldImports } from '@spartan-ng/helm/field'
 import { HlmInput } from '@spartan-ng/helm/input'
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group'
 import { HlmSelectImports } from '@spartan-ng/helm/select'
 import { HlmSwitchImports } from '@spartan-ng/helm/switch'
+import { HlmTooltip } from '@spartan-ng/helm/tooltip'
 import { injectMutation } from '@tanstack/angular-query'
-import { take } from 'rxjs'
-import { HlmInputGroupImports } from '@spartan-ng/helm/input-group'
 import { NgIcon, provideIcons } from '@ng-icons/core'
-import {
-	matAddRound,
-	matArrowDownwardRound,
-	matArrowUpwardRound,
-	matChevronRightRound,
-	matCreateNewFolderRound,
-	matDeleteRound,
-	matDragIndicatorRound,
-	matDriveFileMoveRound,
-	matEditRound,
-	matFolderRound,
-	matFormatColorResetRound,
-	matMoreHorizRound,
-} from '@ng-icons/material-symbols/round'
+import { matFormatColorResetRound } from '@ng-icons/material-symbols/round'
 
 export type CategoryEditorContext = {
 	gameId: string
 	mapId: string
+	categoriesFolderId?: string | null
 	groups: CategoryGroup[]
 	kind: 'group' | 'category'
 	group: CategoryGroup | null
@@ -49,6 +36,7 @@ export type CategoryEditorContext = {
 	imports: [
 		Field,
 		MediaThumbnail,
+		MediaUpload,
 		CategoryIcon,
 		Button,
 		HlmBadge,
@@ -56,29 +44,15 @@ export type CategoryEditorContext = {
 		HlmInput,
 		HlmSelectImports,
 		HlmSwitchImports,
+		HlmTooltip,
 		FormField,
 		FormRoot,
 		ColorPicker,
 		HlmInputGroupImports,
 		NgIcon,
 	],
-	providers: [
-		provideIcons({
-			matEditRound,
-			matDeleteRound,
-			matArrowUpwardRound,
-			matArrowDownwardRound,
-			matDriveFileMoveRound,
-			matFolderRound,
-			matAddRound,
-			matMoreHorizRound,
-			matFormatColorResetRound,
-			matDragIndicatorRound,
-			matChevronRightRound,
-			matCreateNewFolderRound,
-		}),
-	],
 	templateUrl: './category-editor-dialog.html',
+	providers: [provideIcons({ matFormatColorResetRound })],
 	host: {
 		class: 'block max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-auto rounded-4xl bg-popover p-6 text-popover-foreground ring-1 ring-foreground/5',
 	},
@@ -88,8 +62,6 @@ export class CategoryEditorDialog {
 	protected readonly dialog = inject(BrnDialogRef)
 
 	readonly #options = inject(CategoriesQueryOptions)
-	readonly #dialogs = inject(BrnDialogService)
-	readonly #destroy = inject(DestroyRef)
 
 	readonly #create = injectMutation(() => this.#options.create())
 	readonly #update = injectMutation(() => this.#options.update())
@@ -255,28 +227,4 @@ export class CategoryEditorDialog {
 
 		return error ? getCategoryErrorMessage(error) : ''
 	})
-
-	protected chooseIcon(): void {
-		this.#dialogs
-			.open<PickerContext, LibraryImage>(
-				MediaPickerDialog,
-				undefined,
-				{ mode: 'image' },
-				{ ariaLabel: 'Choose category icon', restoreFocus: '#category-icon' },
-			)
-			.closed$.pipe(take(1), takeUntilDestroyed(this.#destroy))
-			.subscribe(image => {
-				if (!image) return
-
-				this.icon.set(image)
-				this.#model.update(value => ({ ...value, iconAssetId: image.id }))
-				this.fields.iconAssetId().markAsDirty()
-			})
-	}
-
-	protected clearIcon(): void {
-		this.icon.set(null)
-		this.#model.update(value => ({ ...value, iconAssetId: null }))
-		this.fields.iconAssetId().markAsDirty()
-	}
 }

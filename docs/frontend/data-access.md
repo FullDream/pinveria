@@ -46,7 +46,7 @@ Do not introduce a generic repository, base-query framework, additional state st
 
 ## Cross-domain picker and query options
 
-Domain data-access must not inspect another domain's cache or import its models/options. Shared picker contracts and MEDIA_PICKER_SOURCE live in shared/util; the application provides the Media adapter. Keep query-option factories direct and readable: retain source timestamps for initialData and prefer built-in mutation scopes over custom promise-lock queues or Injector.get accessors.
+Domain data-access must not inspect another domain's cache or import its models/options. Shared picker and upload contracts (`MEDIA_PICKER_SOURCE` and `MEDIA_UPLOAD_SOURCE`) live in `shared/util`; the application provides the Media adapters (`MediaPickerAdapter` and `MediaUploadAdapter`). `MediaUploadAdapter` streams `MediaUploadEvent` progress, processing, completion and error states over `HttpClient` events, aborts active XHR requests on `unsubscribe()` and reconciles completed assets into `[`media`]` caches. Admin mutation cache listeners invalidate `[`maps`]` when a media folder deletion succeeds so maps referencing that folder refresh their default folder summaries. Keep query-option factories direct and readable: retain source timestamps for initialData and prefer built-in mutation scopes over custom promise-lock queues or Injector.get accessors.
 
 ## Map style mutations
 

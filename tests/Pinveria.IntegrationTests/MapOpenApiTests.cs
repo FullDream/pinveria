@@ -52,6 +52,9 @@ public class MapOpenApiTests
 		Assert.False(mapPatch.TryGetProperty("required", out _));
 		Assert.Equal("string", mapPatch.GetProperty("properties").GetProperty("slug").GetProperty("type").GetString());
 		Assert.Equal(200, mapPatch.GetProperty("properties").GetProperty("slug").GetProperty("maxLength").GetInt32());
+		Assert.True(mapPatch.GetProperty("properties").TryGetProperty("stylesFolderId", out _));
+		Assert.True(mapPatch.GetProperty("properties").TryGetProperty("categoriesFolderId", out _));
+		Assert.True(mapPatch.GetProperty("properties").TryGetProperty("markersFolderId", out _));
 		var add = paths.GetProperty("/games/{gameId}/maps/{mapId}/styles").GetProperty("post");
 
 		var addSchema = Resolve(root, add.GetProperty("requestBody").GetProperty("content")
@@ -77,8 +80,8 @@ public class MapOpenApiTests
 
 		Assert.Equal(new[]
 		{
-			"createdAt", "defaultStyleId", "description", "gameId", "id",
-			"name", "slug", "status", "styles", "updatedAt"
+			"categoriesFolder", "createdAt", "defaultStyleId", "description", "gameId", "id",
+			"markersFolder", "name", "slug", "status", "styles", "stylesFolder", "updatedAt"
 		}, map.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order());
 		Assert.Contains(map.GetProperty("required").EnumerateArray(), field => field.GetString() == "slug");
 		Assert.Contains(map.GetProperty("required").EnumerateArray(), field => field.GetString() == "status");

@@ -15,20 +15,20 @@ import {
 	untracked,
 	viewChild,
 } from '@angular/core'
-import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { toSignal } from '@angular/core/rxjs-interop'
 import { disabled, form, FormField, FormRoot, maxLength, pattern, required, validate } from '@angular/forms/signals'
 import { provideIcons } from '@ng-icons/core'
 import { matCloseRound } from '@ng-icons/material-symbols/round'
 import { BrnDialogService } from '@spartan-ng/brain/dialog'
 import { HlmAlertImports } from '@spartan-ng/helm/alert'
 import { HlmBadge } from '@spartan-ng/helm/badge'
-import { HlmCarouselImports } from '@spartan-ng/helm/carousel'
 import { HlmDrawerImports } from '@spartan-ng/helm/drawer'
 import { HlmFieldImports } from '@spartan-ng/helm/field'
 import { HlmInput } from '@spartan-ng/helm/input'
 import { HlmSelectImports } from '@spartan-ng/helm/select'
 import { HlmSwitchImports } from '@spartan-ng/helm/switch'
 import { HlmTextarea } from '@spartan-ng/helm/textarea'
+import { HlmTooltip } from '@spartan-ng/helm/tooltip'
 import { injectMutation } from '@tanstack/angular-query'
 import { firstValueFrom, map, take } from 'rxjs'
 
@@ -43,8 +43,8 @@ import {
 	type UpdateMarkerRequest,
 } from '@pinveria/maps/data-access'
 import { CategoryIcon, type MapPoint } from '@pinveria/maps/ui'
-import { Button, ConfirmationDialog, MediaPickerDialog, MediaThumbnail, Field } from '@pinveria/shared/ui'
-import { getDirtyValues, type LibraryImage, type PickerContext } from '@pinveria/shared/util'
+import { Button, ConfirmationDialog, Field, MediaGallery } from '@pinveria/shared/ui'
+import { getDirtyValues } from '@pinveria/shared/util'
 
 import { MarkerPanel } from './marker-panel'
 
@@ -85,16 +85,16 @@ function createMarkerDraft(session: MarkerEditorSession, defaultCategoryId: stri
 		HlmBadge,
 		NgTemplateOutlet,
 		Button,
-		MediaThumbnail,
+		MediaGallery,
 		FormField,
 		FormRoot,
 		HlmDrawerImports,
-		HlmCarouselImports,
 		HlmFieldImports,
 		HlmInput,
 		HlmTextarea,
 		HlmSelectImports,
 		HlmSwitchImports,
+		HlmTooltip,
 		MarkerPanel,
 	],
 	templateUrl: './marker-editor.html',
@@ -103,6 +103,7 @@ function createMarkerDraft(session: MarkerEditorSession, defaultCategoryId: stri
 export class MarkerEditor {
 	readonly gameId = input.required<string>()
 	readonly mapId = input.required<string>()
+	readonly markersFolderId = input<string | null>(null)
 	readonly groups = input.required<CategoryGroup[]>()
 	readonly session = input.required<MarkerEditorSession>()
 
@@ -328,43 +329,6 @@ export class MarkerEditor {
 		if (!this.narrow()) this.desktopPanel()?.nativeElement.ownerDocument.getElementById('map-marker-tools')?.focus()
 
 		this.dismissed.emit()
-	}
-
-	protected choosePhoto(): void {
-		this.#dialogs
-			.open<PickerContext, LibraryImage>(
-				MediaPickerDialog,
-				undefined,
-				{ mode: 'image' },
-				{ ariaLabel: 'Choose marker photo', restoreFocus: '#marker-photo' },
-			)
-			.closed$.pipe(take(1), takeUntilDestroyed(this.#destroy))
-			.subscribe(image => {
-				if (!image || this.draft().media.includes(image.id)) return
-
-				this.attachments.update(assets => [...assets, image])
-				this.draft.update(value => ({ ...value, media: [...value.media, image.id] }))
-				this.fields.media().markAsDirty()
-			})
-	}
-
-	protected detach(id: string): void {
-		this.attachments.update(assets => assets.filter(asset => asset.id !== id))
-		this.draft.update(value => ({ ...value, media: value.media.filter(assetId => assetId !== id) }))
-		this.fields.media().markAsDirty()
-	}
-
-	protected reorder(index: number, delta: number): void {
-		const assets = this.attachments().slice()
-		const imageIndexes = assets.flatMap((asset, index) => (asset.type === 'image' ? [index] : []))
-		const target = imageIndexes[imageIndexes.indexOf(index) + delta]
-
-		if (target === undefined) return
-
-		;[assets[index], assets[target]] = [assets[target], assets[index]]
-		this.attachments.set(assets)
-		this.draft.update(value => ({ ...value, media: assets.map(asset => asset.id) }))
-		this.fields.media().markAsDirty()
 	}
 
 	protected async deleteMarker(): Promise<void> {

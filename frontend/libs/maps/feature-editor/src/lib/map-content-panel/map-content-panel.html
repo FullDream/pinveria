@@ -41,6 +41,7 @@
 		(sectionOpenChange)="setSection('categories', $event)"
 		[gameId]="gameId()"
 		[mapId]="map().id"
+		[categoriesFolderId]="map().categoriesFolder?.id ?? null"
 	/>
 	<maps-markers
 		[sectionOpen]="activeSection() === 'markers'"

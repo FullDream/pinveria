@@ -1,3 +1,4 @@
+using Pinveria.Application.Media;
 using Pinveria.Domain;
 
 namespace Pinveria.Application.Maps;
@@ -12,4 +13,7 @@ public sealed record MapDto(
 	IReadOnlyCollection<MapStyleDto> Styles,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset UpdatedAt,
-	PublicationStatus Status);
+	PublicationStatus Status,
+	MediaFolderSummaryDto? StylesFolder = null,
+	MediaFolderSummaryDto? CategoriesFolder = null,
+	MediaFolderSummaryDto? MarkersFolder = null);

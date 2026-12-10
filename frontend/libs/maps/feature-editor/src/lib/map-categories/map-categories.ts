@@ -59,7 +59,6 @@ type CategoryMutationScope = { gameId?: string; mapId?: string }
 
 type DragItem = { kind: 'group' | 'category'; id: string; groupId: string }
 type DropTarget = { kind: string; groupId: string }
-type MoveCallbacks = { onError: (error: unknown) => void }
 
 @Component({
 	selector: 'maps-categories',
@@ -109,6 +108,7 @@ type MoveCallbacks = { onError: (error: unknown) => void }
 export class MapCategories {
 	readonly gameId = input.required<string>()
 	readonly mapId = input.required<string>()
+	readonly categoriesFolderId = input<string | null>(null)
 
 	readonly #options = inject(CategoriesQueryOptions)
 	readonly #dialogs = inject(BrnDialogService)
@@ -185,7 +185,15 @@ export class MapCategories {
 		this.#dialogs.open(
 			CategoryEditorDialog,
 			undefined,
-			{ gameId: this.gameId(), mapId: this.mapId(), groups: this.groups(), kind, group, category },
+			{
+				gameId: this.gameId(),
+				mapId: this.mapId(),
+				categoriesFolderId: this.categoriesFolderId(),
+				groups: this.groups(),
+				kind,
+				group,
+				category,
+			},
 			{
 				ariaLabel: (category || (kind === 'group' && group) ? 'Edit ' : 'Add ') + kind,
 				restoreFocus,

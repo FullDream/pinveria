@@ -4,12 +4,25 @@ export { MEDIA_PICKER_SOURCE } from './lib/media-picker-source'
 export type {
 	MediaPickerSource,
 	LibraryImage,
+	LibraryVideo,
+	LibraryMediaAsset,
 	LibraryFolder,
 	LibraryEntry,
 	LibraryPage,
+	LibraryFolderPage,
+	LibraryFolderContext,
 	LibraryParams,
 	PickerContext,
+	FolderPickerContext,
 } from './lib/media-picker-source'
+export {
+	MEDIA_UPLOAD_SOURCE,
+	MEDIA_MAX_FILE_BYTES,
+	DEFAULT_IMAGE_ACCEPT,
+	RASTER_IMAGE_ACCEPT,
+	DEFAULT_LIBRARY_MEDIA_ACCEPT,
+} from './lib/media-upload-source'
+export type { MediaUploadParams, MediaUploadEvent, MediaUploadSource } from './lib/media-upload-source'
 
 export { reorder } from './lib/reorder'
 export { DEFAULT_PAGE_SIZE, PAGE_SIZES } from './lib/pagination'

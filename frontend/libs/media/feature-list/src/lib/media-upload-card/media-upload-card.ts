@@ -28,6 +28,7 @@ export class MediaUploadCard {
 
 	readonly retry = output()
 	readonly removed = output()
+	readonly cancelled = output()
 
 	protected readonly progressLabel = (value: number): string =>
 		this.upload().status === 'error' ? 'Upload failed' : value + '%'

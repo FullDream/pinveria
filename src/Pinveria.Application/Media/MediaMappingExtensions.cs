@@ -7,6 +7,9 @@ public static class MediaMappingExtensions
 	public static MediaFolderDto ToDto(this MediaFolder folder, int itemsCount) =>
 		new(folder.Id, folder.ParentId, folder.Name, itemsCount, folder.CreatedAt, folder.UpdatedAt);
 
+	public static MediaFolderSummaryDto ToSummaryDto(this MediaFolder folder) =>
+		new(folder.Id, folder.Name);
+
 	public static ImageAssetDto ToDto(this ImageAsset image) =>
 		new(image.Id, image.FolderId, image.Name, FileUrl(image.Id), image.ContentType, image.ByteLength,
 			image.Width, image.Height, image.Alt, image.Placeholder, image.CreatedAt, image.UpdatedAt);

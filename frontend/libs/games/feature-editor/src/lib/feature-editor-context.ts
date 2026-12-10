@@ -8,13 +8,10 @@ export type FeatureEditorContext = {
 	cover: ImageAsset | undefined
 	banner: ImageAsset | null | undefined
 	maps: Game['maps']
-	chooseBanner: () => void
-	removeBanner: () => void
 	editing: boolean
 	busy: boolean
 	deleting: boolean
 	gameName: string
-	chooseCover: () => void
 	changeStatus: (value: unknown) => void
 	deleteGame: () => Promise<void>
 }

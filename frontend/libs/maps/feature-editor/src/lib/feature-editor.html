@@ -184,6 +184,7 @@
 			<maps-marker-editor
 				[gameId]="gameId()"
 				[mapId]="mapId()"
+				[markersFolderId]="current.markersFolder?.id ?? null"
 				[groups]="groups()"
 				[session]="session"
 				(saved)="savedMarker($event)"
